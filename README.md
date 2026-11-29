@@ -1,0 +1,61 @@
+# RIFT — Capture Arena
+
+Jogo 3D isométrico com captura de bandeira, partidas 1×1 / 2×2, humanos e até três bots. Interface em português, áudio procedural e servidor autoritativo.
+
+## Executar
+
+Requer Node.js 22.12+ e npm.
+
+```powershell
+npm install
+npm run dev
+```
+
+Abra http://localhost:5173. Crie uma sala, adicione bots às vagas vazias e clique em **Iniciar partida**. Para humanos, compartilhe o código da sala e o endereço do servidor. Cada jogador abre uma aba ou navegador separado.
+
+Produção local:
+
+```powershell
+npm run build
+npm start
+```
+
+Abra http://localhost:3001. Na rede local, outros dispositivos usam `http://IP-DO-COMPUTADOR:3001` (a porta precisa estar acessível no firewall). `PORT` altera a porta do servidor. Não há hospedagem externa nesta entrega.
+
+WebGPU é prioritário; sem suporte ou contexto seguro, Three.js usa WebGL2. `?webgl=1` força o fallback para comparação. A tela informa o backend. Nenhum dos dois disponível exige habilitar aceleração gráfica ou usar navegador compatível. Bootstrap, ícones e fontes usam CDN e precisam de internet; a lógica e o áudio são locais.
+
+## Jogar
+
+| Controle | Ação |
+| --- | --- |
+| Botão direito | Mover / perseguir inimigo |
+| Clique esquerdo | Selecionar inimigo |
+| Q | Escudo: 3 s, recarga 7 s, mana 20 |
+| W | Blink: até 3 unidades, recarga 5 s, mana 35 |
+| E | Adaga: dano 35, recarga 7 s, mana 50 |
+| R | Stun: 3 s, alcance 6, recarga 7 s, mana 50 |
+| A | Corpo a corpo: dano 20, recarga 1 s |
+| Espaço | Disparar arma equipada |
+| S | Parar |
+| Roda do mouse | Zoom |
+
+Habilidades direcionais usam a posição do mouse na arena; ataque e stun usam o inimigo selecionado ou sob o cursor. Também há botões no HUD. O áudio inicia após interação e tem volume/mudo.
+
+Leve a bandeira inimiga à sua base com sua bandeira presente. Cinco capturas vencem; kills não pontuam. Morrer derruba a bandeira, renasce após 5 s e perde equipamento. Bandeira caída retorna por toque aliado ou após 15 s.
+
+Botas dobram velocidade por 10 s; mana restaura 50; vida restaura 100; invisibilidade dura 8 s e acaba ao agir ofensivamente ou receber dano; colete bloqueia quatro impactos. Escudo bloqueia dano e stun antes do colete. Um projétil ou pulso de chamas consome um segmento. Armas substituem a anterior; possuem munição finita. Itens reaparecem em 15 s e armas em 20 s. Sem fogo amigo ou dano próprio.
+
+## Organização e validação
+
+- `src/client`: arena Three.js, controles, HUD, áudio e rede.
+- `src/server`: salas Socket.IO, simulação a 30 Hz e bots com A*.
+- `src/shared`: tipos e configuração; snapshots a 15 Hz, interpolados pelo cliente.
+- `public/assets`: destino para futuros recursos locais; nesta versão geometria e sons são procedurais.
+- `tests`: regras de combate/captura, navegação, partida autônoma e integração com quatro clientes.
+
+```powershell
+npm test
+npm run build
+```
+
+Salas vivem na memória. Desconexão durante partida substitui jogador por bot; não há recuperação de sessão. O anfitrião é transferido ao próximo humano; salas sem humanos são removidas. Revanche retorna ao lobby. Desktop com mouse e teclado é o alvo; não há controles de toque, contas, ranking ou persistência.
