@@ -32,11 +32,11 @@ export function buildMap(map:MapId){
  // Colored lane markings remain below the characters and pickups.
  box(0,.01,0,C.width-8,.015,.12,accent);
  for(const z of [-4,4])box(0,.01,z,C.width-12,.015,.08,accent);
- const fallbacks=MAP_OBSTACLES[map].map(o=>box(o.x,.65,o.z,o.w,1.3,o.h,space?'#596d82':'#8b7657'));
+ const fallbacks=MAP_OBSTACLES[map].map(o=>{const height=o.modelHeight??(space?1.8:1.5),color=space?'#596d82':o.asset==='cog-a'?'#706588':o.asset==='conveyor-long'?'#596965':'#8b7657';return box(o.x,height/2,o.z,o.w,height,o.h,color);});
  const tasks=MAP_OBSTACLES[map].map(async(o,i)=>{
-  const name=space?(i<4?'room-large':'room-wide'):(i<4?'box-large':'conveyor-long');
+  const name=space?(i<4?'room-large':'room-wide'):(o.asset??'box-large');
   const source=await load(map,name);if(disposed)return;
-  group.add(fit(source,o.x,o.z,o.w,o.h,space?1.8:i<4?1.8:1.1));
+  group.add(fit(source,o.x,o.z,o.w,o.h,space?1.8:(o.modelHeight??1.5)));
   fallbacks[i].visible=false;
  });
  tasks.push((async()=>{
@@ -45,8 +45,13 @@ export function buildMap(map:MapId){
  })());
  // Larger kit pieces frame the arena outside the playable rectangle.
  tasks.push((async()=>{
-  const source=await load(map,space?'corridor-wide':'conveyor-long');if(disposed)return;
-  for(const z of [-C.height/2-2,C.height/2+2])for(const x of [-24,-16,-8,0,8,16,24])group.add(fit(source,x,z,6,3,space?2:1));
+  const names=space?['corridor-wide']:['conveyor-long','box-wide','cog-a','box-large'];
+  const sources=await Promise.all(names.map(name=>load(map,name)));if(disposed)return;
+  let index=0;
+  for(const z of [-C.height/2-2,C.height/2+2])for(const x of [-24,-16,-8,0,8,16,24]){
+   const asset=index++%sources.length,height=space?2:asset===0?1:asset===2?.8:1.8;
+   group.add(fit(sources[asset],x,z,6,3,height));
+  }
  })());
  const ready=Promise.allSettled(tasks).then(results=>results.every(r=>r.status==='fulfilled'));
  return {group,ready,dispose(){disposed=true;for(const m of owned){m.geometry.dispose();(m.material as THREE.Material).dispose();}}};
