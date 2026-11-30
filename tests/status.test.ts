@@ -6,23 +6,25 @@ import {EFFECTS} from '../src/shared/config';
 import {statusBar,updateStatusBar,applyInvisibility,shieldStatus} from '../src/client/status';
 
 const setup=()=>{const s=createGame([makePlayer('human','Human',0)]);for(const i of s.pickups)i.timer=1e9;return {s,p:s.players[0]};};
-test('collected shield expires with time and does not stop movement',()=>{
+test('collected shield lasts until its four barriers are consumed',()=>{
  const {s,p}=setup(),item=s.pickups.find(i=>i.type==='armor')!;item.timer=0;Object.assign(p,item);step(s);
- assert.equal(p.armor,EFFECTS.armorHits);assert.equal(p.armorTime,EFFECTS.armorDuration);
- item.timer=1e9;step(s,5);assert.equal(p.armorTime,5);assert.equal(shieldStatus(p).remaining,5);
+ assert.equal(p.armor,EFFECTS.armorHits);assert.equal(shieldStatus(p).remaining,EFFECTS.armorHits);
+ item.timer=1e9;step(s,5);assert.equal(p.armor,EFFECTS.armorHits);assert.equal(shieldStatus(p).remaining,EFFECTS.armorHits);
  damage(s,p,20,'enemy');assert.equal(p.hp,100);assert.equal(p.armor,3);
- step(s,5);assert.equal(p.armorTime,0);assert.equal(p.armor,0);damage(s,p,20,'enemy');assert.equal(p.hp,80);
+ step(s,5);assert.equal(p.armor,3);assert.equal(shieldStatus(p).remaining,3);
+ for(let n=0;n<3;n++)damage(s,p,20,'enemy');assert.equal(p.armor,0);assert.equal(shieldStatus(p).remaining,0);
+ damage(s,p,20,'enemy');assert.equal(p.hp,80);
 });
 test('four impacts end the item shield immediately and the Q shield stays independent',()=>{
- const {s,p}=setup();p.armor=4;p.armorTime=10;
- for(let n=0;n<4;n++)damage(s,p,10,'enemy');assert.equal(p.armorTime,0);assert.equal(shieldStatus(p).remaining,0);
+ const {s,p}=setup();p.armor=EFFECTS.armorHits;
+ for(let n=0;n<4;n++)damage(s,p,10,'enemy');assert.equal(p.armor,0);assert.equal(shieldStatus(p).remaining,0);
  skill(s,p,'shield',p);assert.equal(shieldStatus(p).remaining,3);step(s,3);assert.equal(shieldStatus(p).remaining,0);
 });
 test('speed and invisibility pickups count down and reset at respawn',()=>{
  const {s,p}=setup();
  for(const type of ['boots','invisible']){const i=s.pickups.find(i=>i.type===type)!;i.timer=0;Object.assign(p,{x:i.x,z:i.z});step(s);i.timer=1e9;}
  assert(p.boots>0);assert.equal(p.invisible,EFFECTS.invisibleDuration);step(s,2);assert.equal(p.invisible,6);
- damage(s,p,1000,'enemy');step(s,6);assert.equal(p.boots,0);assert.equal(p.invisible,0);assert.equal(p.armorTime,0);
+ damage(s,p,1000,'enemy');step(s,6);assert.equal(p.boots,0);assert.equal(p.invisible,0);assert.equal(p.armor,0);
 });
 test('duration bars drain from the right, face the camera and hide at zero',()=>{
  const bar=statusBar('test',2,'#ed383f'),rotation=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),.7);

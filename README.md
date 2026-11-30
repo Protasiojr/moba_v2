@@ -40,6 +40,8 @@ As quatro armas usam modelos do Kenney Blaster Kit no chão e na mão do persona
 
 O Lança-granadas percorre 6 unidades e detona causando 60% do dano-base. A explosão se divide em três fragmentos; cada um percorre mais 3 unidades e detona causando 30% do dano-base.
 
+O Lança-chamas exibe a chama e atinge inimigos a até 9 unidades dentro de um cone com abertura total de 30° (±15° da direção da mira).
+
 Os outros coletáveis têm símbolos próprios: **Vida** é um + verde, **Mana** é uma esfera azul, **Escudo** é um escudo cinza (bloqueia quatro impactos) e **Velocidade** é uma bota vermelha. Invisibilidade mantém um símbolo de olho violeta.
 
 Ao criar uma sala, o anfitrião escolhe **Complexo industrial** (Factory Kit) ou **Estação orbital** (Modular Space Kit) pelos cartões com miniaturas. O cenário ao fundo acompanha a seleção. Quem entra pelo código usa o mapa escolhido pela sala; a revanche mantém essa escolha.
