@@ -27,8 +27,8 @@ function nearestRocketTarget(s:State,origin:Vec,team:number,range:number){
 }
 function shoot(s:State,p:Player,point:Vec,kind:Projectile['kind'],damage:number,range:number,radius=0,angle=0){
  const target=kind==='bazooka'?nearestRocketTarget(s,p,p.team,range):undefined;
- const aim=target??point,a=Math.atan2(aim.z-p.z,aim.x-p.x)+angle;const speed=kind==='grenade'?Math.min(range,dist(p,point)):kind==='shotgun'?24:13;
- s.projectiles.push({id:serial++,owner:p.id,team:p.team,x:p.x,z:p.z,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,life:kind==='grenade'?1:range/speed,damage,radius,kind,targetId:target?.id});
+ const aim=target??point,a=Math.atan2(aim.z-p.z,aim.x-p.x)+angle;const speed=kind==='grenade'?10:kind==='shotgun'?24:13;
+ s.projectiles.push({id:serial++,owner:p.id,team:p.team,x:p.x,z:p.z,vx:Math.cos(a)*speed,vz:Math.sin(a)*speed,life:range/speed,damage,radius,kind,targetId:target?.id});
 }
 function steerRocket(s:State,shot:Projectile,dt:number){
  const speed=Math.hypot(shot.vx,shot.vz);
@@ -43,10 +43,10 @@ function steerRocket(s:State,shot:Projectile,dt:number){
 export function skill(s:State,p:Player,key:Skill,point:Vec,target?:string){
  const spec=SKILLS[key];if(!spec||p.dead||p.stun>0||p.cd[key]>0||p.mana<spec.mana||s.winner!==null)return;
  const enemy=s.players.find(v=>v.id===target&&v.team!==p.team&&!v.dead&&visible(v,p));
- if(key==='stun'&&(!enemy||dist(p,enemy)>6))return;
+ if(key==='stun'&&(!enemy||dist(p,enemy)>SKILLS.stun.range))return;
  if(key==='attack'&&(!enemy||dist(p,enemy)>1.8))return;
  if(key==='blink'){
- const best=blinkDestination(p,point,s.map);if(!best)return;event(s,'blink',p);p.x=best.x;p.z=best.z;p.target=null;p.path=[];
+ const best=blinkDestination(p,point,s.map);if(!best)return;event(s,'blink',p);p.x=best.x;p.z=best.z;p.path=p.target?findPath(p,p.target,s.map):[];
  }
  p.mana-=spec.mana;p.cd[key]=spec.cd;if(key==='dagger'||key==='stun'||key==='attack')p.invisible=0;
  if(key==='shield')p.shield=3;
@@ -59,6 +59,7 @@ export function fire(s:State,p:Player,point:Vec){
  if(!p.weapon||p.ammo<=0||p.fireCd>0||p.dead||p.stun>0||s.winner!==null)return;
  const w=WEAPONS[p.weapon];p.fireCd=w.cd;p.ammo--;p.invisible=0;
  if(p.weapon==='flame'){const a=Math.atan2(point.z-p.z,point.x-p.x);for(const v of s.players)if(v.team!==p.team&&!v.dead&&dist(p,v)<=4){const diff=Math.atan2(Math.sin(Math.atan2(v.z-p.z,v.x-p.x)-a),Math.cos(Math.atan2(v.z-p.z,v.x-p.x)-a));if(Math.abs(diff)<.55&&lineClear(p,v,s.map))damage(s,v,6,p.id);}}
+ else if(p.weapon==='grenade')shoot(s,p,point,'grenade',w.damage*.6,w.range,w.radius);
  else if(p.weapon==='shotgun')for(let i=0;i<6;i++)shoot(s,p,point,'shotgun',8,6,0,(i-2.5)*.09);
  else shoot(s,p,point,p.weapon,w.damage,w.range,w.radius);
  event(s,p.weapon,p);
@@ -141,9 +142,10 @@ export function step(s:State,dt=C.tick*C.gameSpeed){
  }}
  }
  for(const shot of [...s.projectiles]){
- shot.life-=dt;const steps=Math.max(1,Math.ceil(Math.hypot(shot.vx,shot.vz)*dt/.2));let hit=false;
- for(let i=0;i<steps&&!hit;i++){if(shot.kind==='bazooka')steerRocket(s,shot,dt/steps);shot.x+=shot.vx*dt/steps;shot.z+=shot.vz*dt/steps;if(!walkable(shot,.05,s.map)){hit=true;break;}if(shot.kind!=='grenade'){const v=s.players.find(p=>p.team!==shot.team&&!p.dead&&dist(p,shot)<.65);if(v){if(!shot.radius)damage(s,v,shot.damage,shot.owner);hit=true;}}}
- if(hit||shot.life<=0){if(shot.radius){for(const p of s.players)if(p.team!==shot.team&&!p.dead&&dist(p,shot)<=shot.radius)damage(s,p,shot.damage,shot.owner);event(s,'explosion',shot);}s.projectiles=s.projectiles.filter(v=>v.id!==shot.id);}
+ const timedGrenade=shot.kind==='grenade'||shot.kind==='grenade-fragment',travelTime=timedGrenade?Math.min(dt,shot.life):dt;
+ shot.life-=dt;const steps=Math.max(1,Math.ceil(Math.hypot(shot.vx,shot.vz)*travelTime/.2));let hit=false;
+ for(let i=0;i<steps&&!hit;i++){if(shot.kind==='bazooka')steerRocket(s,shot,travelTime/steps);shot.x+=shot.vx*travelTime/steps;shot.z+=shot.vz*travelTime/steps;if(!walkable(shot,.05,s.map)){hit=true;break;}if(!timedGrenade){const v=s.players.find(p=>p.team!==shot.team&&!p.dead&&dist(p,shot)<.65);if(v){if(!shot.radius)damage(s,v,shot.damage,shot.owner);hit=true;}}}
+ if(hit||shot.life<=0){if(shot.radius){for(const p of s.players)if(p.team!==shot.team&&!p.dead&&dist(p,shot)<=shot.radius)damage(s,p,shot.damage,shot.owner);event(s,'explosion',shot);if(shot.kind==='grenade'){const direction=Math.atan2(shot.vz,shot.vx),speed=10;for(const spread of [-Math.PI/3,0,Math.PI/3]){const angle=direction+spread;s.projectiles.push({id:serial++,owner:shot.owner,team:shot.team,x:shot.x,z:shot.z,vx:Math.cos(angle)*speed,vz:Math.sin(angle)*speed,life:WEAPONS.grenade.range/speed,damage:WEAPONS.grenade.damage*.3,radius:shot.radius,kind:'grenade-fragment'});}}}s.projectiles=s.projectiles.filter(v=>v.id!==shot.id);}
  }
  for(const i of s.pickups){const waiting=i.timer>0;i.timer=Math.max(0,i.timer-dt);if(i.timer>0)continue;if(waiting){Object.assign(i,pickupPosition(s.map,[...s.pickups.filter(v=>v.id!==i.id),...s.players.filter(p=>!p.dead)],pickupRandom.get(s)??Math.random));}const p=s.players.find(p=>!p.dead&&dist(p,i)<1);if(!p)continue;
  if(i.type==='mana')p.mana=Math.min(100,p.mana+50);else if(i.type==='health')p.hp=Math.min(100,p.hp+100);else if(i.type==='boots')p.boots=EFFECTS.bootsDuration;else if(i.type==='armor'){p.armor=EFFECTS.armorHits;p.armorTime=EFFECTS.armorDuration;}else if(i.type==='invisible'){if(!s.flags.some(f=>f.carrier===p.id))p.invisible=EFFECTS.invisibleDuration;}else{p.weapon=i.type as Weapon;p.ammo=WEAPONS[p.weapon].ammo;}

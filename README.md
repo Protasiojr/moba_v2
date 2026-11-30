@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-Abra http://localhost:5173. Crie uma sala, adicione bots às vagas vazias e clique em **Iniciar partida**. Para humanos, compartilhe o código da sala e o endereço do servidor. Cada jogador abre uma aba ou navegador separado.
+Abra http://localhost:7755. Crie uma sala, adicione bots às vagas vazias e clique em **Iniciar partida**. Para humanos, compartilhe o código da sala e o endereço do servidor. Cada jogador abre uma aba ou navegador separado.
 
 Produção local:
 
@@ -22,7 +22,7 @@ npm run build
 npm start
 ```
 
-Abra http://localhost:3001. Na rede local, outros dispositivos usam `http://IP-DO-COMPUTADOR:3001` (a porta precisa estar acessível no firewall). `PORT` altera a porta do servidor. Não há hospedagem externa nesta entrega.
+Abra http://localhost:7755. Na rede local, outros dispositivos usam `http://IP-DO-COMPUTADOR:7755` (a porta precisa estar acessível no firewall). `PORT` altera a porta do servidor. Não há hospedagem externa nesta entrega.
 
 WebGPU é prioritário; sem suporte ou contexto seguro, Three.js usa WebGL2. `?webgl=1` força o fallback para comparação. A tela informa o backend. Nenhum dos dois disponível exige habilitar aceleração gráfica ou usar navegador compatível. Bootstrap, ícones e fontes usam CDN e precisam de internet; a lógica e o áudio são locais.
 
@@ -32,6 +32,8 @@ Antes de criar ou entrar em uma sala, escolha um dos 24 personagens do Kenney Cu
 
 As quatro armas usam modelos do Kenney Blaster Kit no chão e na mão do personagem. O nome flutuante e a imagem no HUD identificam a arma coletada: Bazuca, Lança-granadas, Lança-chamas ou Escopeta. Os modelos, previews e licença ficam em `public/assets/weapons/`.
 
+O Lança-granadas percorre 6 unidades e detona causando 60% do dano-base. A explosão se divide em três fragmentos; cada um percorre mais 3 unidades e detona causando 30% do dano-base.
+
 Os outros coletáveis têm símbolos próprios: **Vida** é um + verde, **Mana** é uma esfera azul, **Escudo** é um escudo cinza (bloqueia quatro impactos) e **Velocidade** é uma bota vermelha. Invisibilidade mantém um símbolo de olho violeta.
 
 Ao criar uma sala, o anfitrião escolhe **Complexo industrial** (Factory Kit) ou **Estação orbital** (Modular Space Kit) pelos cartões com miniaturas. O cenário ao fundo acompanha a seleção. Quem entra pelo código usa o mapa escolhido pela sala; a revanche mantém essa escolha.
@@ -40,18 +42,18 @@ Os mapas têm obstáculos e rotas próprios, usados também por bots, colisões,
 
 | Controle | Ação |
 | --- | --- |
-| Botão direito | Mover / perseguir inimigo |
-| Clique esquerdo | Selecionar inimigo |
+| Botão direito / toque no campo | Mover / perseguir inimigo |
+| Clique esquerdo / toque em inimigo | Selecionar inimigo |
 | Q | Escudo: 3 s, recarga 7 s, mana 20 |
 | W | Blink: até 3 unidades, recarga 5 s, mana 35 |
 | E | Adaga: dano 35, recarga 7 s, mana 50 |
-| R | Stun: 3 s, alcance 6, recarga 7 s, mana 50 |
+| R | Ativa a mira; clique/toque em um inimigo a até 6 unidades para atordoar por 3 s (recarga 7 s, mana 50). R, Esc ou botão direito cancela. |
 | A | Corpo a corpo: dano 20, recarga 1 s |
 | Espaço | Disparar arma equipada |
 | S | Parar |
-| Roda do mouse | Zoom |
+| Roda do mouse / pinça | Zoom |
 
-Habilidades direcionais usam a posição do mouse na arena; ataque e stun usam o inimigo selecionado ou sob o cursor. Também há botões no HUD. O áudio inicia após interação e tem volume/mudo.
+No computador, habilidades direcionais usam a posição do mouse; ataque e stun usam o inimigo selecionado ou sob o cursor. Em celulares, toque no campo para mover e em um inimigo para persegui-lo; toque nas habilidades e no disparo do HUD. Toque em Blink e depois no destino para saltar. Use dois dedos para ajustar o zoom; o botão **Parar movimento** interrompe o deslocamento. O áudio inicia após interação e tem volume/mudo.
 
 Leve a bandeira inimiga à sua base com sua bandeira presente. Cinco capturas vencem; kills não pontuam. Morrer derruba a bandeira, renasce após 5 s e perde equipamento. Bandeira caída retorna por toque aliado ou após 15 s.
 
@@ -70,7 +72,7 @@ npm test
 npm run build
 ```
 
-Salas vivem na memória. Desconexão durante partida substitui jogador por bot; não há recuperação de sessão. O anfitrião é transferido ao próximo humano; salas sem humanos são removidas. Revanche retorna ao lobby. Desktop com mouse e teclado é o alvo; não há controles de toque, contas, ranking ou persistência.
+Salas vivem na memória. Desconexão durante partida substitui jogador por bot; não há recuperação de sessão. O anfitrião é transferido ao próximo humano; salas sem humanos são removidas. Revanche retorna ao lobby. O jogo aceita mouse e teclado ou controles por toque em celulares; não há contas, ranking ou persistência.
 
 A bazuca dispara um proj?til teleguiado contra o inimigo vivo e vis?vel mais pr?ximo em at? 14 unidades. O proj?til acompanha o alvo em movimento; se perder o alvo, procura outro dentro do alcance restante. Sem alvo, segue a mira. Obst?culos continuam bloqueando o tiro, que causa explos?o sem fogo amigo.
 

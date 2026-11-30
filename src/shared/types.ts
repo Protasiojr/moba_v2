@@ -3,7 +3,7 @@ import type {Vec,Skill,Weapon,Item,MapId} from './config';
 export interface Player extends Vec {id:string;name:string;avatar:AvatarId;slot:number;team:number;bot:boolean;hp:number;mana:number;armor:number;armorTime:number;shield:number;stun:number;boots:number;invisible:number;dead:number;cd:Record<Skill,number>;weapon:Weapon|null;ammo:number;fireCd:number;kills:number;deaths:number;target:Vec|null;enemy:string|null;facing:Vec;path:Vec[];think:number;}
 export interface Flag extends Vec {team:number;carrier:string|null;dropped:boolean;timer:number;}
 export interface Pickup extends Vec {id:number;type:Item;timer:number;}
-export interface Projectile extends Vec {id:number;owner:string;team:number;vx:number;vz:number;life:number;damage:number;radius:number;targetId?:string;kind:'dagger'|'bazooka'|'grenade'|'shotgun';}
+export interface Projectile extends Vec {id:number;owner:string;team:number;vx:number;vz:number;life:number;damage:number;radius:number;targetId?:string;kind:'dagger'|'bazooka'|'grenade'|'grenade-fragment'|'shotgun';}
 export interface GameEvent extends Vec {id:number;type:string;color?:string;message?:string;}
 export interface State {map:MapId;players:Player[];flags:Flag[];pickups:Pickup[];projectiles:Projectile[];scores:number[];time:number;winner:number|null;events:GameEvent[];}
 export interface RoomView {code:string;host:string;mode:1|2;map:MapId;started:boolean;players:{id:string;name:string;avatar:AvatarId;slot:number;bot:boolean;ready:boolean}[];}

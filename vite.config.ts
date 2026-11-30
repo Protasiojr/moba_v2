@@ -1,2 +1,2 @@
 import { defineConfig } from 'vite';
-export default defineConfig({build:{outDir:'dist/client'},server:{proxy:{'/socket.io':{target:'http://localhost:3001',ws:true}}}});
+export default defineConfig({build:{outDir:'dist/client'},server:{host:'0.0.0.0',port:7755,strictPort:true,proxy:{'/socket.io':{target:'http://localhost:3001',ws:true}}}});
