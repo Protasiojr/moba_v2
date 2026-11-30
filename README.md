@@ -22,7 +22,13 @@ npm run build
 npm start
 ```
 
-Abra http://localhost:7755. Na rede local, outros dispositivos usam `http://IP-DO-COMPUTADOR:7755` (a porta precisa estar acessível no firewall). `PORT` altera a porta do servidor. Não há hospedagem externa nesta entrega.
+Abra http://localhost:7755. O servidor escuta em todas as interfaces de rede; em outro dispositivo conectado à mesma rede, abra `http://IP-DO-COMPUTADOR:7755` (por exemplo, consulte o IPv4 com `ipconfig`). No Windows, libere a porta TCP 7755 apenas para a sub-rede local com PowerShell como administrador:
+
+```powershell
+New-NetFirewallRule -DisplayName 'RIFT Capture Arena TCP 7755 LAN' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 7755 -RemoteAddress LocalSubnet -Profile Any
+```
+
+`PORT` altera a porta do servidor. Não há hospedagem externa nesta entrega.
 
 WebGPU é prioritário; sem suporte ou contexto seguro, Three.js usa WebGL2. `?webgl=1` força o fallback para comparação. A tela informa o backend. Nenhum dos dois disponível exige habilitar aceleração gráfica ou usar navegador compatível. Bootstrap, ícones e fontes usam CDN e precisam de internet; a lógica e o áudio são locais.
 

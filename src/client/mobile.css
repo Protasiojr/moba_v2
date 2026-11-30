@@ -591,3 +591,34 @@ button,
     top: calc(125px + env(safe-area-inset-top));
   }
 }
+
+.armor-meter {
+  margin: 3px 0;
+}
+
+.armor-meter > span,
+.armor-meter strong {
+  color: #aeb7bd;
+}
+
+.armor-meter .armor-segments {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3px;
+  height: 8px;
+  background: transparent;
+}
+
+.armor-segments > span {
+  display: block;
+  background: #27323a;
+  border: 1px solid #46515a;
+  border-radius: 1px;
+  transition: background .15s, border-color .15s;
+}
+
+.armor-segments > span.active {
+  background: #a9b1b6;
+  border-color: #d0d5d8;
+  box-shadow: 0 0 4px #c1cbd044;
+}
