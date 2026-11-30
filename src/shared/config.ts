@@ -12,27 +12,21 @@ export const EFFECTS={armorHits:4,bootsDuration:10,invisibleDuration:8};
 export const COLORS = ['#ef655b','#62b6ff','#63d69a','#f3cf65'];
 export const BASES:Vec[] = [{x:-30,z:0},{x:30,z:0}];
 export const PLAYER_RADIUS=.5,PLAYER_SEPARATION=PLAYER_RADIUS*2;
-export const OBSTACLES:MapObstacle[] = [{x:-9,z:-7,w:5,h:3},{x:9,z:7,w:5,h:3},{x:-9,z:7,w:3,h:5},{x:9,z:-7,w:3,h:5},{x:0,z:-11,w:7,h:2},{x:0,z:11,w:7,h:2}];
+export const OBSTACLES:MapObstacle[] = [
+ {x:-9,z:-7,w:5,h:3,asset:'box-large',modelHeight:1.9},{x:9,z:7,w:5,h:3,asset:'box-large',modelHeight:1.9},
+ {x:-9,z:7,w:3,h:5,asset:'box-wide',modelHeight:1.7},{x:9,z:-7,w:3,h:5,asset:'box-wide',modelHeight:1.7}
+];
 const EXTRA_OBSTACLES:MapObstacle[] = [-1,1].flatMap(x=>[-1,1].flatMap(z=>[
  {x:x*22,z:z*9,w:4,h:5},{x:x*24,z:z*18,w:5,h:3},{x:x*8,z:z*19,w:5,h:2}
 ]));
 const FACTORY_ADDITIONAL:MapObstacle[] = [
  // Four gear stations occupy matched pockets on each side of the map.
- ...[-1,1].flatMap(x=>[-1,1].map(z=>({x:x*15,z:z*14,w:3.5,h:3.5,asset:'cog-a' as const,modelHeight:1.25}))),
- // Low conveyor runs add cover along the upper and lower service routes.
- ...[-1,1].flatMap(x=>[-1,1].map(z=>({x:x*4,z:z*16,w:5,h:1.8,asset:'conveyor-long' as const,modelHeight:.8}))),
- // Storage stacks frame the outside approaches while leaving both bases open.
- ...[-1,1].flatMap(x=>[-1,1].map(z=>({x:x*28,z:z*12,w:3.5,h:4,asset:'box-large' as const,modelHeight:2})))
-];
-const factoryCore:MapObstacle[] = [
- {x:-9,z:-7,w:5,h:3,asset:'box-large',modelHeight:1.9},{x:9,z:7,w:5,h:3,asset:'box-large',modelHeight:1.9},
- {x:-9,z:7,w:3,h:5,asset:'box-wide',modelHeight:1.7},{x:9,z:-7,w:3,h:5,asset:'box-wide',modelHeight:1.7},
- {x:0,z:-11,w:7,h:2,asset:'conveyor-long',modelHeight:.85},{x:0,z:11,w:7,h:2,asset:'conveyor-long',modelHeight:.85}
+ ...[-1,1].flatMap(x=>[-1,1].map(z=>({x:x*15,z:z*14,w:3.5,h:3.5,asset:'cog-a' as const,modelHeight:1.25})))
 ];
 const factoryExtras=EXTRA_OBSTACLES.map(o=>({...o,asset:(o.w===4?'box-wide':o.h===2?'conveyor-long':'box-large') as ObstacleAsset,modelHeight:o.w===4?1.65:o.h===2?.8:1.9}));
 // The industrial compound adds mirrored machine bays without closing the central lane.
 export const MAP_OBSTACLES:Record<MapId,MapObstacle[]> = {
- factory:[...factoryCore,...factoryExtras,...FACTORY_ADDITIONAL],
+ factory:[...OBSTACLES,...factoryExtras,...FACTORY_ADDITIONAL],
  space:[{x:-12,z:-7,w:4,h:4},{x:12,z:7,w:4,h:4},{x:-12,z:7,w:4,h:4},{x:12,z:-7,w:4,h:4},{x:-4,z:-11,w:3,h:2},{x:4,z:11,w:3,h:2},{x:-4,z:11,w:3,h:2},{x:4,z:-11,w:3,h:2},...EXTRA_OBSTACLES]
 };
 export const SKILLS = {shield:{label:'Escudo',key:'Q',mana:20,cd:7,duration:3},blink:{label:'Blink',key:'W',mana:35,cd:5,duration:0,range:9},dagger:{label:'Adaga',key:'E',mana:50,cd:7,duration:0},stun:{label:'Stun',key:'R',mana:50,cd:7,duration:3,range:6},attack:{label:'Ataque',key:'A',mana:0,cd:1,duration:0}};
