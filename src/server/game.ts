@@ -1,12 +1,15 @@
+import {pickupPosition} from './pickups';
 import {DEFAULT_AVATAR,type AvatarId} from '../shared/avatars';
 import {BASES,C,EFFECTS,MAP_OBSTACLES,blinkDestination,dist,walkable,SKILLS,WEAPONS,teamOf,type Vec,type Skill,type Weapon,type Item,type MapId} from '../shared/config';
 import type {Player,State,Command,Projectile} from '../shared/types';
 let serial=1;
+const pickupRandom=new WeakMap<State,()=>number>();
 export const makePlayer=(id:string,name:string,slot:number,bot=false,avatar:AvatarId=DEFAULT_AVATAR):Player=>({id,name,avatar,slot,team:teamOf(slot),bot,...BASES[teamOf(slot)],z:(slot>1?2:-2),hp:100,mana:100,armor:0,armorTime:0,shield:0,stun:0,boots:0,invisible:0,dead:0,cd:{shield:0,blink:0,dagger:0,stun:0,attack:0},weapon:null,ammo:0,fireCd:0,kills:0,deaths:0,target:null,enemy:null,facing:{x:1,z:0},path:[],think:0});
-export function createGame(players:Player[],map:MapId='factory'):State {
+export function createGame(players:Player[],map:MapId='factory',random:()=>number=Math.random):State {
  const types:Item[]=['health','mana','boots','armor','invisible','bazooka','grenade','flame','shotgun','health','mana','health','health','mana','mana'];
- const points:Vec[]=[{x:-14,z:-11},{x:14,z:11},{x:0,z:0},{x:-14,z:11},{x:14,z:-11},{x:-5,z:-3},{x:5,z:3},{x:-5,z:3},{x:5,z:-3},{x:-16,z:5},{x:16,z:-5},{x:-28,z:13},{x:28,z:-13},{x:-28,z:-13},{x:28,z:13}];
- return {map,players,flags:BASES.map((b,team)=>({...b,team,carrier:null,dropped:false,timer:0})),pickups:types.map((type,id)=>({...points[id],id,type,timer:0})),projectiles:[],scores:[0,0],time:0,winner:null,events:[]};
+ const points:Vec[]=[];for(let i=0;i<types.length;i++)points.push(pickupPosition(map,points,random,i%4));
+ const state:State={map,players,flags:BASES.map((b,team)=>({...b,team,carrier:null,dropped:false,timer:0})),pickups:types.map((type,id)=>({...points[id],id,type,timer:0})),projectiles:[],scores:[0,0],time:0,winner:null,events:[]};
+ pickupRandom.set(state,random);return state;
 }
 function event(s:State,type:string,p:Vec,message?:string){s.events.push({...p,id:serial++,type,message});s.events=s.events.slice(-60);}
 function resetFlag(s:State,team:number){Object.assign(s.flags[team],BASES[team],{carrier:null,dropped:false,timer:0});}
@@ -142,7 +145,7 @@ export function step(s:State,dt=C.tick*C.gameSpeed){
  for(let i=0;i<steps&&!hit;i++){if(shot.kind==='bazooka')steerRocket(s,shot,dt/steps);shot.x+=shot.vx*dt/steps;shot.z+=shot.vz*dt/steps;if(!walkable(shot,.05,s.map)){hit=true;break;}if(shot.kind!=='grenade'){const v=s.players.find(p=>p.team!==shot.team&&!p.dead&&dist(p,shot)<.65);if(v){if(!shot.radius)damage(s,v,shot.damage,shot.owner);hit=true;}}}
  if(hit||shot.life<=0){if(shot.radius){for(const p of s.players)if(p.team!==shot.team&&!p.dead&&dist(p,shot)<=shot.radius)damage(s,p,shot.damage,shot.owner);event(s,'explosion',shot);}s.projectiles=s.projectiles.filter(v=>v.id!==shot.id);}
  }
- for(const i of s.pickups){i.timer=Math.max(0,i.timer-dt);if(i.timer>0)continue;const p=s.players.find(p=>!p.dead&&dist(p,i)<1);if(!p)continue;
+ for(const i of s.pickups){const waiting=i.timer>0;i.timer=Math.max(0,i.timer-dt);if(i.timer>0)continue;if(waiting){Object.assign(i,pickupPosition(s.map,[...s.pickups.filter(v=>v.id!==i.id),...s.players.filter(p=>!p.dead)],pickupRandom.get(s)??Math.random));}const p=s.players.find(p=>!p.dead&&dist(p,i)<1);if(!p)continue;
  if(i.type==='mana')p.mana=Math.min(100,p.mana+50);else if(i.type==='health')p.hp=Math.min(100,p.hp+100);else if(i.type==='boots')p.boots=EFFECTS.bootsDuration;else if(i.type==='armor'){p.armor=EFFECTS.armorHits;p.armorTime=EFFECTS.armorDuration;}else if(i.type==='invisible'){if(!s.flags.some(f=>f.carrier===p.id))p.invisible=EFFECTS.invisibleDuration;}else{p.weapon=i.type as Weapon;p.ammo=WEAPONS[p.weapon].ammo;}
  i.timer=i.type in WEAPONS?C.weaponRespawn:C.itemRespawn;event(s,'pickup',p);
  }

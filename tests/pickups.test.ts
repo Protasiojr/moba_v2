@@ -28,6 +28,7 @@ for(const map of MAPS)test(`${map}: every item can be collected repeatedly witho
  const initial=createGame([makePlayer('human','Human',0)],map);
  for(const item of initial.pickups){
   const s=createGame([makePlayer('human','Human',0)],map),p=s.players[0],pickup=s.pickups[item.id];
+  Object.assign(pickup,{x:item.x,z:item.z});
   for(const flag of s.flags){flag.x=100;flag.z=100;}
   for(const other of s.pickups)other.timer=1e9;
   let route:{start:{x:number;z:number};end:{x:number;z:number}}|undefined;
