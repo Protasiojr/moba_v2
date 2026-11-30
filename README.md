@@ -2,6 +2,8 @@
 
 Jogo 3D isométrico com captura de bandeira, partidas 1×1 / 2×2, humanos e até três bots. Interface em português, áudio procedural e servidor autoritativo.
 
+O ritmo global é 1,25×: movimento, projéteis, regeneração, efeitos e recargas avançam 25% mais rápido. Os tempos descritos abaixo são segundos da simulação; por exemplo, uma recarga de 5 s leva 4 s reais. O multiplicador fica em `C.gameSpeed` na configuração compartilhada.
+
 ## Executar
 
 Requer Node.js 22.12+ e npm.
@@ -25,6 +27,16 @@ Abra http://localhost:3001. Na rede local, outros dispositivos usam `http://IP-D
 WebGPU é prioritário; sem suporte ou contexto seguro, Three.js usa WebGL2. `?webgl=1` força o fallback para comparação. A tela informa o backend. Nenhum dos dois disponível exige habilitar aceleração gráfica ou usar navegador compatível. Bootstrap, ícones e fontes usam CDN e precisam de internet; a lógica e o áudio são locais.
 
 ## Jogar
+
+Antes de criar ou entrar em uma sala, escolha um dos 24 personagens do Kenney Cube Pets na tela de avatares. O botão **Escolher** no menu permite rever a escolha antes de entrar na sala. O avatar aparece no lobby, no HUD e como personagem 3D, com animações de descanso, caminhada e corrida. A escolha acompanha o jogador ao renascer e na revanche; os bots recebem avatares automaticamente. Modelos, miniaturas e licença ficam em `public/assets/avatars/`.
+
+As quatro armas usam modelos do Kenney Blaster Kit no chão e na mão do personagem. O nome flutuante e a imagem no HUD identificam a arma coletada: Bazuca, Lança-granadas, Lança-chamas ou Escopeta. Os modelos, previews e licença ficam em `public/assets/weapons/`.
+
+Os outros coletáveis têm símbolos próprios: **Vida** é um + verde, **Mana** é uma esfera azul, **Escudo** é um escudo cinza (bloqueia quatro impactos) e **Velocidade** é uma bota vermelha. Invisibilidade mantém um símbolo de olho violeta.
+
+Ao criar uma sala, o anfitrião escolhe **Complexo industrial** (Factory Kit) ou **Estação orbital** (Modular Space Kit) pelos cartões com miniaturas. O cenário ao fundo acompanha a seleção. Quem entra pelo código usa o mapa escolhido pela sala; a revanche mantém essa escolha.
+
+Os mapas têm obstáculos e rotas próprios, usados também por bots, colisões, projéteis e minimapa. Os modelos GLB e suas texturas são servidos localmente em `public/assets/maps/`; as licenças Kenney acompanham cada kit. Se um modelo falhar ao carregar, um obstáculo simples mantém a área de colisão visível e a partida continua.
 
 | Controle | Ação |
 | --- | --- |

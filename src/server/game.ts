@@ -1,11 +1,12 @@
-import {BASES,C,dist,walkable,SKILLS,WEAPONS,teamOf,type Vec,type Skill,type Weapon,type Item} from '../shared/config';
+import {DEFAULT_AVATAR,type AvatarId} from '../shared/avatars';
+import {BASES,C,MAP_OBSTACLES,dist,walkable,SKILLS,WEAPONS,teamOf,type Vec,type Skill,type Weapon,type Item,type MapId} from '../shared/config';
 import type {Player,State,Command,Projectile} from '../shared/types';
 let serial=1;
-export const makePlayer=(id:string,name:string,slot:number,bot=false):Player=>({id,name,slot,team:teamOf(slot),bot,...BASES[teamOf(slot)],z:(slot>1?2:-2),hp:100,mana:100,armor:0,shield:0,stun:0,boots:0,invisible:0,dead:0,cd:{shield:0,blink:0,dagger:0,stun:0,attack:0},weapon:null,ammo:0,fireCd:0,kills:0,deaths:0,target:null,enemy:null,facing:{x:1,z:0},path:[],think:0});
-export function createGame(players:Player[]):State {
- const types:Item[]=['health','mana','boots','armor','invisible','bazooka','grenade','flame','shotgun','health','mana'];
- const points:Vec[]=[{x:-14,z:-11},{x:14,z:11},{x:0,z:0},{x:-14,z:11},{x:14,z:-11},{x:-5,z:-3},{x:5,z:3},{x:-5,z:3},{x:5,z:-3},{x:-16,z:5},{x:16,z:-5}];
- return {players,flags:BASES.map((b,team)=>({...b,team,carrier:null,dropped:false,timer:0})),pickups:types.map((type,id)=>({...points[id],id,type,timer:0})),projectiles:[],scores:[0,0],time:0,winner:null,events:[]};
+export const makePlayer=(id:string,name:string,slot:number,bot=false,avatar:AvatarId=DEFAULT_AVATAR):Player=>({id,name,avatar,slot,team:teamOf(slot),bot,...BASES[teamOf(slot)],z:(slot>1?2:-2),hp:100,mana:100,armor:0,shield:0,stun:0,boots:0,invisible:0,dead:0,cd:{shield:0,blink:0,dagger:0,stun:0,attack:0},weapon:null,ammo:0,fireCd:0,kills:0,deaths:0,target:null,enemy:null,facing:{x:1,z:0},path:[],think:0});
+export function createGame(players:Player[],map:MapId='factory'):State {
+ const types:Item[]=['health','mana','boots','armor','invisible','bazooka','grenade','flame','shotgun','health','mana','health','health','mana','mana'];
+ const points:Vec[]=[{x:-14,z:-11},{x:14,z:11},{x:0,z:0},{x:-14,z:11},{x:14,z:-11},{x:-5,z:-3},{x:5,z:3},{x:-5,z:3},{x:5,z:-3},{x:-16,z:5},{x:16,z:-5},{x:-28,z:13},{x:28,z:-13},{x:-28,z:-13},{x:28,z:13}];
+ return {map,players,flags:BASES.map((b,team)=>({...b,team,carrier:null,dropped:false,timer:0})),pickups:types.map((type,id)=>({...points[id],id,type,timer:0})),projectiles:[],scores:[0,0],time:0,winner:null,events:[]};
 }
 function event(s:State,type:string,p:Vec,message?:string){s.events.push({...p,id:serial++,type,message});s.events=s.events.slice(-60);}
 function resetFlag(s:State,team:number){Object.assign(s.flags[team],BASES[team],{carrier:null,dropped:false,timer:0});}
@@ -28,7 +29,7 @@ export function skill(s:State,p:Player,key:Skill,point:Vec,target?:string){
  if(key==='stun'&&(!enemy||dist(p,enemy)>6))return;
  if(key==='attack'&&(!enemy||dist(p,enemy)>1.8))return;
  if(key==='blink'){
- const d=dist(p,point);if(d<.01)return;let best:Vec={x:p.x,z:p.z};for(let i=.15;i<=Math.min(3,d);i+=.15){const v={x:p.x+(point.x-p.x)/d*i,z:p.z+(point.z-p.z)/d*i};if(!walkable(v))break;best=v;}if(dist(best,p)<.1)return;event(s,'blink',p);p.x=best.x;p.z=best.z;p.target=null;p.path=[];
+ const d=dist(p,point);if(d<.01)return;let best:Vec={x:p.x,z:p.z};for(let i=.15;i<=Math.min(3,d);i+=.15){const v={x:p.x+(point.x-p.x)/d*i,z:p.z+(point.z-p.z)/d*i};if(!walkable(v,.5,s.map))break;best=v;}if(dist(best,p)<.1)return;event(s,'blink',p);p.x=best.x;p.z=best.z;p.target=null;p.path=[];
  }
  p.mana-=spec.mana;p.cd[key]=spec.cd;p.invisible=0;
  if(key==='shield')p.shield=3;
@@ -40,29 +41,59 @@ export function skill(s:State,p:Player,key:Skill,point:Vec,target?:string){
 export function fire(s:State,p:Player,point:Vec){
  if(!p.weapon||p.ammo<=0||p.fireCd>0||p.dead||p.stun>0||s.winner!==null)return;
  const w=WEAPONS[p.weapon];p.fireCd=w.cd;p.ammo--;p.invisible=0;
- if(p.weapon==='flame'){const a=Math.atan2(point.z-p.z,point.x-p.x);for(const v of s.players)if(v.team!==p.team&&!v.dead&&dist(p,v)<=4){const diff=Math.atan2(Math.sin(Math.atan2(v.z-p.z,v.x-p.x)-a),Math.cos(Math.atan2(v.z-p.z,v.x-p.x)-a));if(Math.abs(diff)<.55&&lineClear(p,v))damage(s,v,6,p.id);}}
+ if(p.weapon==='flame'){const a=Math.atan2(point.z-p.z,point.x-p.x);for(const v of s.players)if(v.team!==p.team&&!v.dead&&dist(p,v)<=4){const diff=Math.atan2(Math.sin(Math.atan2(v.z-p.z,v.x-p.x)-a),Math.cos(Math.atan2(v.z-p.z,v.x-p.x)-a));if(Math.abs(diff)<.55&&lineClear(p,v,s.map))damage(s,v,6,p.id);}}
  else if(p.weapon==='shotgun')for(let i=0;i<6;i++)shoot(s,p,point,'shotgun',8,6,0,(i-2.5)*.09);
  else shoot(s,p,point,p.weapon,w.damage,w.range,w.radius);
  event(s,p.weapon,p);
 }
 export function command(s:State,p:Player,c:Command){
  if(p.dead||p.stun>0||s.winner!==null)return;
- if(c.type==='move'){if(walkable(c.point)){p.target=c.point;p.enemy=null;p.path=findPath(p,c.point);}}
+ if(c.type==='move'){if(walkable(c.point,.5,s.map)){p.target=c.point;p.enemy=null;p.path=findPath(p,c.point,s.map);}}
  if(c.type==='target'){const v=s.players.find(v=>v.id===c.id&&v.team!==p.team&&!v.dead&&visible(v,p));if(v)p.enemy=v.id;}
  if(c.type==='stop'){p.target=null;p.path=[];p.enemy=null;}
  if(c.type==='skill')skill(s,p,c.skill,c.point,c.target);
  if(c.type==='fire')fire(s,p,c.point);
 }
-function lineClear(a:Vec,b:Vec){const d=dist(a,b);for(let t=0;t<d;t+=.3)if(!walkable({x:a.x+(b.x-a.x)*t/d,z:a.z+(b.z-a.z)*t/d},.1))return false;return true;}
-// A* on a one-unit grid; shared obstacle footprint keeps bots and humans on valid paths.
-export function findPath(start:Vec,end:Vec):Vec[]{
- if(lineClear(start,end))return [end];
- const key=(v:Vec)=>`${v.x},${v.z}`;const a={x:Math.round(start.x),z:Math.round(start.z)},b={x:Math.round(end.x),z:Math.round(end.z)};
- const open=[a],cost=new Map([[key(a),0]]),from=new Map<string,Vec>();let count=0;
- while(open.length&&count++<1800){open.sort((u,v)=>(cost.get(key(u))!+dist(u,b))-(cost.get(key(v))!+dist(v,b)));const cur=open.shift()!;
- if(dist(cur,b)<1.1){const path:Vec[]=[end];let n=cur;while(key(n)!==key(a)){path.unshift(n);n=from.get(key(n))!;}return path;}
- for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const n={x:cur.x+dx,z:cur.z+dz};if(!walkable(n,.65)||!lineClear(cur,n))continue;const g=cost.get(key(cur))!+Math.hypot(dx,dz);if(g<(cost.get(key(n))??Infinity)){cost.set(key(n),g);from.set(key(n),cur);if(!open.some(v=>key(v)===key(n)))open.push(n);}}
- }return [];
+function lineClear(a:Vec,b:Vec,map:MapId='factory',radius=.1){
+ if(!walkable(a,radius,map)||!walkable(b,radius,map))return false;
+ // Intersect the whole segment with expanded obstacle rectangles, including corners.
+ for(const o of MAP_OBSTACLES[map]){
+  let enter=0,exit=1,intersects=true;
+  for(const [start,delta,center,half] of [[a.x,b.x-a.x,o.x,o.w/2+radius],[a.z,b.z-a.z,o.z,o.h/2+radius]]){
+   if(Math.abs(delta)<1e-10){if(Math.abs(start-center)>=half){intersects=false;break;}}
+   else {let lo=(center-half-start)/delta,hi=(center+half-start)/delta;if(lo>hi)[lo,hi]=[hi,lo];enter=Math.max(enter,lo);exit=Math.min(exit,hi);if(enter>=exit-1e-9){intersects=false;break;}}
+  }
+  if(intersects)return false;
+ }
+ return true;
+}
+// Connect the actual position to a visible grid node; rounding can land inside a wall.
+export function findPath(start:Vec,end:Vec,map:MapId='factory'):Vec[]{
+ if(!walkable(start,.5,map)||!walkable(end,.5,map))return [];
+ if(lineClear(start,end,map,.5))return [{...end}];
+ const candidates:Vec[]=[];
+ for(let dx=-2;dx<=2;dx++)for(let dz=-2;dz<=2;dz++){
+  const v={x:Math.round(start.x)+dx,z:Math.round(start.z)+dz};
+  if(walkable(v,.5,map)&&lineClear(start,v,map,.5))candidates.push(v);
+ }
+ candidates.sort((a,b)=>dist(start,a)-dist(start,b));const a=candidates[0];if(!a)return [];
+ const key=(v:Vec)=>`${v.x},${v.z}`;
+ type Entry={v:Vec;g:number;f:number};
+ const open:Entry[]=[],cost=new Map([[key(a),0]]),from=new Map<string,Vec>(),closed=new Set<string>();
+ const push=(e:Entry)=>{open.push(e);let i=open.length-1;while(i>0){const parent=(i-1)>>1;if(open[parent].f<=e.f)break;open[i]=open[parent];i=parent;}open[i]=e;};
+ const pop=()=>{const first=open[0],last=open.pop()!;if(open.length){let i=0;while(i*2+1<open.length){let child=i*2+1;if(child+1<open.length&&open[child+1].f<open[child].f)child++;if(open[child].f>=last.f)break;open[i]=open[child];i=child;}open[i]=last;}return first;};
+ push({v:a,g:0,f:dist(a,end)});
+ while(open.length){
+  const {v:cur,g}=pop(),curKey=key(cur);if(closed.has(curKey)||g!==cost.get(curKey))continue;closed.add(curKey);
+  if(dist(cur,end)<=2&&lineClear(cur,end,map,.5)){
+   const path:Vec[]=[{...end}];let n=cur;while(key(n)!==key(a)){path.unshift(n);n=from.get(key(n))!;}path.unshift(a);return path;
+  }
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+   const n={x:cur.x+dx,z:cur.z+dz},k=key(n);if(closed.has(k)||!lineClear(cur,n,map,.5))continue;
+   const next=g+Math.hypot(dx,dz);if(next<(cost.get(k)??Infinity)){cost.set(k,next);from.set(k,cur);push({v:n,g:next,f:next+dist(n,end)});}
+  }
+ }
+ return [];
 }
 function bot(s:State,p:Player){
  const enemies=s.players.filter(v=>v.team!==p.team&&!v.dead&&visible(v,p)&&dist(v,p)<12).sort((a,b)=>dist(a,p)-dist(b,p));const e=enemies[0];
@@ -71,24 +102,29 @@ function bot(s:State,p:Player){
  if(!carried&&p.hp<45){const heal=s.pickups.filter(i=>i.type==='health'&&i.timer===0).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(heal)destination=heal;}
  else if(!carried&&e&&dist(e,p)<7)destination=e;
  else if(!carried&&!p.weapon){const w=s.pickups.filter(i=>i.type in WEAPONS&&i.timer===0).sort((a,b)=>dist(a,p)-dist(b,p))[0];if(w&&dist(p,w)<8)destination=w;}
- p.target={x:destination.x,z:destination.z};p.path=findPath(p,p.target);
- if(e){if(dist(p,e)<1.8)skill(s,p,'attack',e,e.id);if(dist(p,e)<6&&p.mana>=70)skill(s,p,'stun',e,e.id);if(lineClear(p,e)&&dist(p,e)<10)skill(s,p,'dagger',e,e.id);if(p.weapon&&lineClear(p,e))fire(s,p,e);if(p.hp<50)skill(s,p,'shield',p);}
+ p.target={x:destination.x,z:destination.z};p.path=findPath(p,p.target,s.map);
+ if(e){if(dist(p,e)<1.8)skill(s,p,'attack',e,e.id);if(dist(p,e)<6&&p.mana>=70)skill(s,p,'stun',e,e.id);if(lineClear(p,e,s.map)&&dist(p,e)<10)skill(s,p,'dagger',e,e.id);if(p.weapon&&lineClear(p,e,s.map))fire(s,p,e);if(p.hp<50)skill(s,p,'shield',p);}
  if(carried&&dist(p,BASES[p.team])>5)skill(s,p,'blink',BASES[p.team]);
 }
-export function step(s:State,dt=C.tick){
+export function step(s:State,dt=C.tick*C.gameSpeed){
  if(s.winner!==null)return;s.time+=dt;
  for(const p of s.players){
- if(p.dead>0){p.dead=Math.max(0,p.dead-dt);if(p.dead===0){const fresh=makePlayer(p.id,p.name,p.slot,p.bot);Object.assign(p,fresh,{kills:p.kills,deaths:p.deaths});event(s,'respawn',p);}continue;}
+ if(p.dead>0){p.dead=Math.max(0,p.dead-dt);if(p.dead===0){const fresh=makePlayer(p.id,p.name,p.slot,p.bot,p.avatar);Object.assign(p,fresh,{kills:p.kills,deaths:p.deaths});event(s,'respawn',p);}continue;}
  for(const k of ['shield','stun','boots','invisible','fireCd'] as const)p[k]=Math.max(0,p[k]-dt);
  for(const k of Object.keys(p.cd) as Skill[])p.cd[k]=Math.max(0,p.cd[k]-dt);
  p.mana=Math.min(100,p.mana+C.manaRegen*dt);if(p.stun>0)continue;
  if(p.bot){p.think-=dt;if(p.think<=0){p.think=.35;bot(s,p);}}
- if(p.enemy){const e=s.players.find(e=>e.id===p.enemy&&!e.dead&&visible(e,p));if(!e){p.enemy=null;p.path=[];}else if(dist(p,e)<=1.65){p.path=[];skill(s,p,'attack',e,e.id);}else {p.think-=dt;if(p.think<=0){p.think=.3;p.path=findPath(p,e);}}}
- const dest=p.path[0];if(dest){const d=dist(p,dest);const move=Math.min(d,C.speed*(p.boots>0?2:1)*dt);if(d>.01){p.facing={x:(dest.x-p.x)/d,z:(dest.z-p.z)/d};const nx=p.x+p.facing.x*move,nz=p.z+p.facing.z*move;if(walkable({x:nx,z:nz})){p.x=nx;p.z=nz;}else p.path=[];}if(d<.2)p.path.shift();}
+ if(p.enemy){const e=s.players.find(e=>e.id===p.enemy&&!e.dead&&visible(e,p));if(!e){p.enemy=null;p.path=[];}else if(dist(p,e)<=1.65){p.path=[];skill(s,p,'attack',e,e.id);}else {p.think-=dt;if(p.think<=0){p.think=.3;p.path=findPath(p,e,s.map);}}}
+ const dest=p.path[0];if(dest){const d=dist(p,dest);const move=Math.min(d,C.speed*(p.boots>0?2:1)*dt);
+ if(d<1e-6){p.path.shift();}else{
+  p.facing={x:(dest.x-p.x)/d,z:(dest.z-p.z)/d};const next={x:p.x+p.facing.x*move,z:p.z+p.facing.z*move};
+  if(lineClear(p,next,s.map,.5)){p.x=next.x;p.z=next.z;if(move>=d-1e-6)p.path.shift();}
+  else p.path=p.target?findPath(p,p.target,s.map):[];
+ }}
  }
  for(const shot of [...s.projectiles]){
  shot.life-=dt;const steps=Math.max(1,Math.ceil(Math.hypot(shot.vx,shot.vz)*dt/.2));let hit=false;
- for(let i=0;i<steps&&!hit;i++){shot.x+=shot.vx*dt/steps;shot.z+=shot.vz*dt/steps;if(!walkable(shot,.05)){hit=true;break;}if(shot.kind!=='grenade'){const v=s.players.find(p=>p.team!==shot.team&&!p.dead&&dist(p,shot)<.65);if(v){if(!shot.radius)damage(s,v,shot.damage,shot.owner);hit=true;}}}
+ for(let i=0;i<steps&&!hit;i++){shot.x+=shot.vx*dt/steps;shot.z+=shot.vz*dt/steps;if(!walkable(shot,.05,s.map)){hit=true;break;}if(shot.kind!=='grenade'){const v=s.players.find(p=>p.team!==shot.team&&!p.dead&&dist(p,shot)<.65);if(v){if(!shot.radius)damage(s,v,shot.damage,shot.owner);hit=true;}}}
  if(hit||shot.life<=0){if(shot.radius){for(const p of s.players)if(p.team!==shot.team&&!p.dead&&dist(p,shot)<=shot.radius)damage(s,p,shot.damage,shot.owner);event(s,'explosion',shot);}s.projectiles=s.projectiles.filter(v=>v.id!==shot.id);}
  }
  for(const i of s.pickups){i.timer=Math.max(0,i.timer-dt);if(i.timer>0)continue;const p=s.players.find(p=>!p.dead&&dist(p,i)<1);if(!p)continue;
