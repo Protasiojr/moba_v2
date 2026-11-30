@@ -1,6 +1,7 @@
+import {statusBar,updateStatusBar,shieldStatus,applyInvisibility} from './status';
 import * as THREE from 'three/webgpu';
 import {followPlayer} from './camera';
-import {C,BASES,COLORS,ITEMS} from '../shared/config';
+import {C,EFFECTS,SKILLS,blinkDestination,dist,BASES,COLORS,ITEMS} from '../shared/config';
 import {avatarVisual,animateAvatar} from './avatars';
 import {buildMap} from './maps';
 import {pickupVisual,weaponVisual,releaseVisual} from './pickups';
@@ -10,12 +11,17 @@ export class Arena {
  scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,1,.1,160);renderer=new THREE.WebGPURenderer({antialias:true,forceWebGL:new URLSearchParams(location.search).has('webgl')});
  mapId?:MapId;terrain?:ReturnType<typeof buildMap>;
  setMap(id:MapId){if(this.mapId===id)return;this.mapId=id;if(this.terrain){this.scene.remove(this.terrain.group);this.terrain.dispose();}this.terrain=buildMap(id);this.scene.add(this.terrain.group);this.scene.background=new THREE.Color(id==='space'?'#0b1528':'#1b2229');}
+ blinkAiming=false;blinkPointer?:{x:number;y:number};blinkRange=new THREE.Group();blinkTarget=new THREE.Mesh(new THREE.RingGeometry(.38,.48,32),new THREE.MeshBasicMaterial({color:'#79efad',side:THREE.DoubleSide,depthWrite:false}));
+ setBlinkAim(enabled:boolean){this.blinkAiming=enabled;this.blinkRange.visible=enabled;this.blinkTarget.visible=enabled;this.host.classList.toggle('blink-aiming',enabled);if(enabled&&!this.blinkPointer){const r=this.host.getBoundingClientRect();this.blinkPointer={x:r.left+r.width/2,y:r.top+r.height/2};}}
  ready=false;plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);ray=new THREE.Raycaster();mouse=new THREE.Vector2();actors=new Map<string,THREE.Group>();objects=new Map<string,THREE.Object3D>();effects:{mesh:THREE.Mesh;life:number}[]=[];marker:THREE.Mesh;focus=new THREE.Vector3();zoom=1;state?:State;self='';lastEvent=0;
  constructor(public host:HTMLElement){
  this.scene.background=new THREE.Color('#101c22');this.scene.fog=new THREE.FogExp2('#101c22',.012);this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));this.renderer.shadowMap.enabled=true;host.append(this.renderer.domElement);
  this.scene.add(new THREE.HemisphereLight(0xbcdff6,0x263634,2.5));const sun=new THREE.DirectionalLight(0xffefce,3.5);sun.position.set(-12,25,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-C.width/2-8,right:C.width/2+8,top:C.height/2+12,bottom:-C.height/2-12});this.scene.add(sun);
  this.setMap('factory');
  BASES.forEach((b,t)=>{const color=t===0?'#ef7567':'#6bbcff';const base=new THREE.Mesh(new THREE.CylinderGeometry(2.7,2.9,.25,48),this.mat('#334a4b'));base.position.set(b.x,.1,b.z);base.receiveShadow=true;this.scene.add(base);const ring=new THREE.Mesh(new THREE.TorusGeometry(2.5,.055,8,64),new THREE.MeshBasicMaterial({color}));ring.rotation.x=Math.PI/2;ring.position.set(b.x,.27,b.z);this.scene.add(ring);for(const z of [-3.3,3.3]){this.box(b.x,.65,z,.6,1.4,.6,'#667b78');const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.3),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:2}));orb.position.set(b.x,1.5,z);this.scene.add(orb);}});
+ const rangeEdge=new THREE.Mesh(new THREE.RingGeometry(SKILLS.blink.range-.06,SKILLS.blink.range+.06,96),new THREE.MeshBasicMaterial({color:'#76dfeb',transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false}));
+ const rangeFill=new THREE.Mesh(new THREE.CircleGeometry(SKILLS.blink.range,96),new THREE.MeshBasicMaterial({color:'#76dfeb',transparent:true,opacity:.07,side:THREE.DoubleSide,depthWrite:false}));
+ this.blinkRange.add(rangeFill,rangeEdge);this.blinkRange.rotation.x=-Math.PI/2;this.blinkTarget.rotation.x=-Math.PI/2;this.scene.add(this.blinkRange,this.blinkTarget);this.setBlinkAim(false);
  this.marker=new THREE.Mesh(new THREE.RingGeometry(.45,.51,40),new THREE.MeshBasicMaterial({color:0xe9d28f,side:THREE.DoubleSide,transparent:true}));this.marker.rotation.x=-Math.PI/2;this.marker.visible=false;this.scene.add(this.marker);
  window.addEventListener('resize',()=>this.resize());host.addEventListener('wheel',e=>{e.preventDefault();this.zoom=THREE.MathUtils.clamp(this.zoom+e.deltaY*.0005,.65,1.4);},{passive:false});this.resize();
  }
@@ -30,9 +36,10 @@ export class Arena {
  const body=avatarVisual(p.avatar);body.name='cube-avatar';g.add(body);g.userData.avatar=p.avatar;
  const sword=new THREE.Mesh(new THREE.BoxGeometry(.1,.1,.9),this.mat('#d9e4dd'));sword.position.set(.5,.75,.35);sword.name='melee';g.add(sword);
  const ring=new THREE.Mesh(new THREE.RingGeometry(.57,.65,40),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.04;g.add(ring);
- const shield=new THREE.Mesh(new THREE.SphereGeometry(.95,20,12),new THREE.MeshBasicMaterial({color:'#87cfff',transparent:true,opacity:.2,wireframe:true}));shield.position.y=.8;shield.name='shield';g.add(shield);
+ const shield=new THREE.Mesh(new THREE.SphereGeometry(1.1,24,16),new THREE.MeshBasicMaterial({color:'#a5adb8',transparent:true,opacity:.2,depthWrite:false}));shield.position.y=.9;shield.name='shield';g.add(shield);
  const bar=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.09),new THREE.MeshBasicMaterial({color:'#84e4ae',depthTest:false}));bar.position.y=2.15;bar.name='hp';g.add(bar);
- const name=this.label(p.name,COLORS[p.slot],2);name.position.y=2.55;g.add(name);
+ g.add(statusBar('armor-bar',2.36,'#b4bbc5'),statusBar('speed-bar',2.57,'#ed383f'));
+ const name=this.label(p.name,COLORS[p.slot],2);name.position.y=2.95;g.add(name);
  g.position.set(p.x,0,p.z);this.scene.add(g);this.actors.set(p.id,g);return g;}
  render(dt:number){
  if(!this.ready)return;
@@ -46,8 +53,17 @@ export class Arena {
  else this.focus.lerp(new THREE.Vector3(),1-Math.exp(-dt*5));
  if(me)followPlayer(this.camera,this.focus,me.team,this.zoom);
  else{this.camera.position.copy(this.focus).add(new THREE.Vector3(0,48,43.5).multiplyScalar(this.zoom));this.camera.lookAt(this.focus);}
+ if(this.blinkAiming){
+  if(!s||!me||me.dead||me.stun>0||me.cd.blink>0||me.mana<SKILLS.blink.mana||s?.winner!==null)this.setBlinkAim(false);
+  else{
+   this.blinkRange.position.set(this.focus.x,.045,this.focus.z);
+   const pointer=this.blinkPointer!,aim=this.ground(pointer.x,pointer.y),destination=blinkDestination(me,aim,s.map);
+   this.blinkTarget.position.set(destination?.x??me.x,.075,destination?.z??me.z);
+   this.blinkTarget.material.color.set(!destination?'#f36969':dist(destination,aim)>.2?'#e9bf70':'#79efad');
+  }
+ }
  if(s){const ids=new Set(s.players.filter(p=>!p.dead).map(p=>p.id));for(const [id,g] of this.actors)g.visible=ids.has(id);
- for(const p of s.players){if(p.dead)continue;const g=this.actors.get(p.id)||this.character(p);g.visible=true;if(g.userData.avatar!==p.avatar){const old=g.getObjectByName('cube-avatar');if(old){g.remove(old);releaseVisual(old);}const body=avatarVisual(p.avatar);body.name='cube-avatar';g.add(body);g.userData.avatar=p.avatar;}animateAvatar(g.getObjectByName('cube-avatar')!,dt,!!g.userData.moving&&p.stun<=0,p.boots>0);if(g.userData.weapon!==p.weapon){const old=g.getObjectByName('equipped');if(old){g.remove(old);releaseVisual(old);}g.getObjectByName('melee')!.visible=!p.weapon;if(p.weapon){const held=weaponVisual(p.weapon,1.35);held.name='equipped';held.position.set(.48,.95,.35);g.add(held);}g.userData.weapon=p.weapon;}g.rotation.y=Math.atan2(p.facing.x,p.facing.z);g.getObjectByName('shield')!.visible=p.shield>0;const hp=g.getObjectByName('hp')!;hp.scale.x=p.hp/100;hp.quaternion.copy(this.camera.quaternion);hp.quaternion.premultiply(g.quaternion.clone().invert());g.traverse(obj=>{if(obj instanceof THREE.Mesh&&obj.name!=='shield'){const m=obj.material as THREE.MeshStandardMaterial;m.transparent=p.invisible>0;m.opacity=p.invisible>0?.35:1;}});if(p.stun>0)g.rotation.z=Math.sin(performance.now()*.02)*.08;else g.rotation.z=0;}
+ for(const p of s.players){if(p.dead)continue;const g=this.actors.get(p.id)||this.character(p);g.visible=true;if(g.userData.avatar!==p.avatar){const old=g.getObjectByName('cube-avatar');if(old){g.remove(old);releaseVisual(old);}const body=avatarVisual(p.avatar);body.name='cube-avatar';g.add(body);g.userData.avatar=p.avatar;}animateAvatar(g.getObjectByName('cube-avatar')!,dt,!!g.userData.moving&&p.stun<=0,p.boots>0);if(g.userData.weapon!==p.weapon){const old=g.getObjectByName('equipped');if(old){g.remove(old);releaseVisual(old);}g.getObjectByName('melee')!.visible=!p.weapon;if(p.weapon){const held=weaponVisual(p.weapon,1.35);held.name='equipped';held.position.set(.48,.95,.35);g.add(held);}g.userData.weapon=p.weapon;}g.rotation.y=Math.atan2(p.facing.x,p.facing.z);const protection=shieldStatus(p);g.getObjectByName('shield')!.visible=protection.remaining>0;const hp=g.getObjectByName('hp')!;hp.scale.x=p.hp/100;hp.quaternion.copy(this.camera.quaternion);hp.quaternion.premultiply(g.quaternion.clone().invert());const facing=this.camera.quaternion.clone().premultiply(g.quaternion.clone().invert());updateStatusBar(g.getObjectByName('armor-bar')!,protection.remaining,protection.duration,facing);updateStatusBar(g.getObjectByName('speed-bar')!,p.boots,EFFECTS.bootsDuration,facing);for(const part of ['cube-avatar','melee','equipped'])applyInvisibility(g.getObjectByName(part),p.invisible>0);if(p.stun>0)g.rotation.z=Math.sin(performance.now()*.02)*.08;else g.rotation.z=0;}
  const wanted=new Set<string>();
  const put=(key:string,create:()=>THREE.Object3D,x:number,y:number,z:number)=>{wanted.add(key);let obj=this.objects.get(key);if(!obj){obj=create();this.objects.set(key,obj);this.scene.add(obj);}obj.visible=true;obj.position.set(x,y,z);return obj;};
  for(const i of s.pickups)if(i.timer===0){const obj=put('i'+i.id,()=>{const g=new THREE.Group();const visual=pickupVisual(i.type);visual.name='pickup-model';g.add(visual);const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.045,6,32),new THREE.MeshBasicMaterial({color:ITEMS[i.type].color}));ring.rotation.x=Math.PI/2;ring.position.y=-.6;g.add(ring);const name=this.label(ITEMS[i.type].label,ITEMS[i.type].color,3);name.position.y=.95;g.add(name);return g;},i.x,.95+Math.sin(performance.now()*.002+i.id)*.1,i.z);obj.getObjectByName('pickup-model')!.rotation.y+=dt*.6;}

@@ -71,3 +71,5 @@ npm run build
 ```
 
 Salas vivem na memória. Desconexão durante partida substitui jogador por bot; não há recuperação de sessão. O anfitrião é transferido ao próximo humano; salas sem humanos são removidas. Revanche retorna ao lobby. Desktop com mouse e teclado é o alvo; não há controles de toque, contas, ranking ou persistência.
+
+A bazuca dispara um proj?til teleguiado contra o inimigo vivo e vis?vel mais pr?ximo em at? 14 unidades. O proj?til acompanha o alvo em movimento; se perder o alvo, procura outro dentro do alcance restante. Sem alvo, segue a mira. Obst?culos continuam bloqueando o tiro, que causa explos?o sem fogo amigo.

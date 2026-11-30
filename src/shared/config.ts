@@ -6,6 +6,7 @@ export const MAP_INFO:Record<MapId,{name:string;description:string;preview:strin
  space:{name:'Estação orbital',description:'Módulos espaciais, corredores e portas.',preview:'/assets/maps/space/room-large.png'}
 };
 export const C = { width:72, height:48, speed:4, gameSpeed:1.25, respawn:5, manaRegen:5, itemRespawn:15, weaponRespawn:20, flagReturn:15, win:5, tick:1/30 };
+export const EFFECTS={armorDuration:10,armorHits:4,bootsDuration:10,invisibleDuration:8};
 export const COLORS = ['#ef655b','#62b6ff','#63d69a','#f3cf65'];
 export const BASES:Vec[] = [{x:-30,z:0},{x:30,z:0}];
 export const OBSTACLES = [{x:-9,z:-7,w:5,h:3},{x:9,z:7,w:5,h:3},{x:-9,z:7,w:3,h:5},{x:9,z:-7,w:3,h:5},{x:0,z:-11,w:7,h:2},{x:0,z:11,w:7,h:2}];
@@ -17,7 +18,7 @@ export const MAP_OBSTACLES:Record<MapId,typeof OBSTACLES> = {
  factory:[{x:-9,z:-7,w:5,h:3},{x:9,z:7,w:5,h:3},{x:-9,z:7,w:3,h:5},{x:9,z:-7,w:3,h:5},{x:0,z:-11,w:7,h:2},{x:0,z:11,w:7,h:2},...EXTRA_OBSTACLES],
  space:[{x:-12,z:-7,w:4,h:4},{x:12,z:7,w:4,h:4},{x:-12,z:7,w:4,h:4},{x:12,z:-7,w:4,h:4},{x:-4,z:-11,w:3,h:2},{x:4,z:11,w:3,h:2},{x:-4,z:11,w:3,h:2},{x:4,z:-11,w:3,h:2},...EXTRA_OBSTACLES]
 };
-export const SKILLS = {shield:{label:'Escudo',key:'Q',mana:20,cd:7,duration:3},blink:{label:'Blink',key:'W',mana:35,cd:5,duration:0},dagger:{label:'Adaga',key:'E',mana:50,cd:7,duration:0},stun:{label:'Stun',key:'R',mana:50,cd:7,duration:3},attack:{label:'Ataque',key:'A',mana:0,cd:1,duration:0}};
+export const SKILLS = {shield:{label:'Escudo',key:'Q',mana:20,cd:7,duration:3},blink:{label:'Blink',key:'W',mana:35,cd:5,duration:0,range:9},dagger:{label:'Adaga',key:'E',mana:50,cd:7,duration:0},stun:{label:'Stun',key:'R',mana:50,cd:7,duration:3},attack:{label:'Ataque',key:'A',mana:0,cd:1,duration:0}};
 export type Skill = keyof typeof SKILLS;
 export const WEAPONS = {bazooka:{label:'Bazuca',damage:50,range:14,cd:1.5,ammo:6,radius:2},grenade:{label:'Lança-granadas',damage:40,range:10,cd:1.2,ammo:8,radius:2.5},flame:{label:'Lança-chamas',damage:6,range:4,cd:.25,ammo:32,radius:0},shotgun:{label:'Escopeta',damage:8,range:6,cd:.8,ammo:10,radius:0}};
 export type Weapon = keyof typeof WEAPONS;
@@ -26,3 +27,14 @@ export const ITEMS:Record<Item,{label:string;icon:string;color:string}> = {boots
 export const dist=(a:Vec,b:Vec)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const teamOf=(slot:number)=>slot%2;
 export function walkable(v:Vec,r=.5,map:MapId='factory'){return Math.abs(v.x)<=C.width/2-1-r&&Math.abs(v.z)<=C.height/2-1-r&&!MAP_OBSTACLES[map].some(o=>Math.abs(v.x-o.x)<o.w/2+r&&Math.abs(v.z-o.z)<o.h/2+r)}
+// Shared by the targeting preview and the authoritative server.
+export function blinkDestination(start:Vec,point:Vec,map:MapId):Vec|null{
+ if(!Number.isFinite(point.x)||!Number.isFinite(point.z))return null;
+ const distance=dist(start,point);if(distance<.1)return null;
+ const length=Math.min(SKILLS.blink.range,distance),steps=Math.ceil(length/.1);let best:Vec={...start};
+ for(let i=1;i<=steps;i++){
+  const fraction=(length*i/steps)/distance,v={x:start.x+(point.x-start.x)*fraction,z:start.z+(point.z-start.z)*fraction};
+  if(!walkable(v,.5,map))break;best=v;
+ }
+ return dist(start,best)>=.1?best:null;
+}
