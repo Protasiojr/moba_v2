@@ -28,7 +28,17 @@ Abra http://localhost:7755. O servidor escuta em todas as interfaces de rede; em
 New-NetFirewallRule -DisplayName 'RIFT Capture Arena TCP 7755 LAN' -Direction Inbound -Action Allow -Protocol TCP -LocalPort 7755 -RemoteAddress LocalSubnet -Profile Any
 ```
 
-`PORT` altera a porta do servidor. Não há hospedagem externa nesta entrega.
+`PORT` altera a porta do servidor.
+
+## Acesso online com ngrok
+
+O SDK oficial `@ngrok/ngrok` acompanha a aplicação. Com o game rodando, abra **http://localhost:7755** no computador servidor. No menu, use **Criar servidor online**, informe o authtoken da sua conta ngrok e compartilhe o link HTTPS gerado com o código da sala. O campo do token é apagado após o envio e a aplicação não o salva em disco nem o envia aos jogadores.
+
+Obtenha o token em https://dashboard.ngrok.com/get-started/your-authtoken. Opcionalmente, copie `.env.example` para `.env`, preencha `NGROK_AUTHTOKEN` e reinicie o game para dispensar o preenchimento no menu. `NGROK_DOMAIN` permite usar um domínio reservado na conta.
+
+**Encerrar acesso online** fecha o túnel e desconecta os visitantes externos; a rede local continua disponível. O computador e o game precisam permanecer ligados. O gerenciamento só aceita acesso direto por localhost, sem cabeçalhos de proxy. Visitantes do endereço público não recebem acesso a esses controles. O ngrok disponibiliza o endereço público; os jogadores entram usando o link e o código da sala, sem busca automática de partidas. Os limites de tráfego e conexões dependem da conta ngrok.
+
+Em desenvolvimento, o túnel aponta para o Vite na porta 7755, incluindo o proxy Socket.IO; em produção, aponta para o servidor do jogo.
 
 WebGPU é prioritário; sem suporte ou contexto seguro, Three.js usa WebGL2. `?webgl=1` força o fallback para comparação. A tela informa o backend. Nenhum dos dois disponível exige habilitar aceleração gráfica ou usar navegador compatível. Bootstrap, ícones e fontes usam CDN e precisam de internet; a lógica e o áudio são locais.
 

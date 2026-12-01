@@ -1,4 +1,6 @@
 import {resolveAvatar,avatarIds} from '../shared/avatars';
+import 'dotenv/config';
+import {createOnlineRouter} from './online';
 import express from 'express';
 import {createServer} from 'node:http';
 import {Server} from 'socket.io';
@@ -9,6 +11,7 @@ import type {RoomView,State,Command} from '../shared/types';
 const app=express(),http=createServer(app),io=new Server(http,{maxHttpBufferSize:8192});
 interface Room {view:RoomView;state?:State;}
 const rooms=new Map<string,Room>();
+app.use('/api/online',createOnlineRouter(Number(process.env.NGROK_FORWARD_PORT)||Number(process.env.PORT)||7755));
 app.get('/health',(_,res)=>res.json({ok:true}));app.use(express.static(path.resolve('dist/client')));
 const broadcast=(r:Room)=>io.to(r.view.code).emit('room',r.view);
 io.on('connection',socket=>{

@@ -1,6 +1,7 @@
 import {AVATARS,DEFAULT_AVATAR,avatarIds,avatarPreview,type AvatarId} from '../shared/avatars';
 import './style.css';
 import './mobile.css';
+import {initOnlinePanel} from './online';
 import {io} from 'socket.io-client';
 import {Arena} from './scene';
 import {attackDirection} from './camera';
@@ -23,6 +24,7 @@ document.querySelector('#app')!.insertAdjacentHTML('beforeend',`<div id="scorebo
 document.querySelector('#hud')!.insertAdjacentHTML('afterbegin',`<div id="mobileControls" class="mobile-controls" aria-label="Controles de movimento"><button type="button" data-pad="up" aria-label="Mover para cima">▲</button><button type="button" data-pad="left" aria-label="Mover para a esquerda">◀</button><button type="button" data-pad="stop" aria-label="Parar movimento">■</button><button type="button" data-pad="right" aria-label="Mover para a direita">▶</button><button type="button" data-pad="down" aria-label="Mover para baixo">▼</button></div>`);
 const $=(id:string)=>document.getElementById(id)!;
 const show=(id:string,on:boolean)=>$(id).classList.toggle('hidden',!on);
+initOnlinePanel();
 function renderScoreboard(){const scores=state?.scores??[0,0];$('scoreboardScore').innerHTML=`<div class="scoreboard-team team-a"><span>EQUIPE A</span><strong>${scores[0]}</strong></div><span class="scoreboard-separator">:</span><div class="scoreboard-team team-b"><span>EQUIPE B</span><strong>${scores[1]}</strong></div>`;const players=[...(room?.players??[])].sort((a,b)=>(a.slot%2)-(b.slot%2)||a.slot-b.slot);$('scoreboardRows').innerHTML=players.map(p=>{const stats=state?.playerStats?.find(s=>s.id===p.id);const ownStats=state?.players.find(s=>s.id===p.id);const team=p.slot%2===0?'A':'B';return `<div class="scoreboard-row team-${team.toLowerCase()}" role="row"><span class="scoreboard-player"><i class="slot-dot" style="--slot:${COLORS[p.slot]}"></i><strong>${escape(p.name)}</strong>${p.bot?'<small>IA</small>':''}</span><strong>${stats?.kills??ownStats?.kills??0}</strong><strong>${stats?.deaths??ownStats?.deaths??0}</strong></div>`;}).join('');}
 $('closeScoreboard').onclick=()=>show('scoreboardModal',false);$('scoreboardModal').addEventListener('click',event=>{if(event.target===$('scoreboardModal'))show('scoreboardModal',false);});
 const armorMeter=document.createElement('div');armorMeter.className='resource armor-meter';armorMeter.innerHTML=`<span>DEFESA</span><div id="armorbar" class="armor-segments" role="meter" aria-label="Unidades de defesa do escudo" aria-valuemin="0" aria-valuemax="${EFFECTS.armorHits}" aria-valuenow="0" aria-valuetext="0 de ${EFFECTS.armorHits} unidades">${Array.from({length:EFFECTS.armorHits},()=>'<span></span>').join('')}</div><strong id="armorCount">0 / ${EFFECTS.armorHits}</strong>`;$('hpbar').parentElement!.parentElement!.after(armorMeter);
