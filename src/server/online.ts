@@ -21,7 +21,7 @@ export function isLocalManager(req:Request){
 export function createOnlineRouter(port:number,forward=ngrok.forward,credentials:NgrokCredentials=createNgrokCredentials()){
  const router=express.Router();
  let listener:Awaited<ReturnType<typeof forward>>|undefined;
- let busy=false,connected=false;
+ let busy=false,connected=false,generation=0;
  const status=async()=>({url:listener?.url()??null,busy,connected,configured:await credentials.configured()});
  router.use((req,res,next)=>{res.setHeader('Cache-Control','no-store');if(!isLocalManager(req)){res.status(403).json({error:'Abra http://localhost:7755 no computador servidor para gerenciar o acesso online.'});return;}next();});
  router.get('/',async(_req,res)=>res.json(await status()));
@@ -29,20 +29,22 @@ export function createOnlineRouter(port:number,forward=ngrok.forward,credentials
   if(busy){res.status(409).json({error:'Aguarde a operação atual do servidor online.'});return;}
   if(listener){res.json(await status());return;}
   busy=true;
+  let candidate:Awaited<ReturnType<typeof forward>>|undefined;const attempt=++generation;
   try {
    const token=await credentials.token();
    if(!token){res.status(503).json({error:'O responsável pelo servidor precisa ativar o acesso online uma única vez. Os jogadores não precisam de conta nem de token.'});return;}
-   listener=await forward({addr:`127.0.0.1:${port}`,authtoken:token,...(process.env.NGROK_DOMAIN?{domain:process.env.NGROK_DOMAIN}:{}),onStatusChange:status=>{connected=status==='connected';}});
+   candidate=await forward({addr:`127.0.0.1:${port}`,authtoken:token,...(process.env.NGROK_DOMAIN?{domain:process.env.NGROK_DOMAIN}:{}),onStatusChange:status=>{if(attempt===generation)connected=status==='connected';}});
+   if(!candidate.url())throw new Error('Missing URL');
+   listener=candidate;
    connected=true;
-   if(!listener.url()){await listener.close();listener=undefined;throw new Error('Missing URL');}
    busy=false;res.json(await status());
-  }catch{res.status(502).json({error:'Não foi possível disponibilizar o servidor online. Tente novamente ou contate o responsável pelo servidor.'});}
+  }catch{++generation;listener=undefined;connected=false;try{await candidate?.close();}catch{}res.status(502).json({error:'Não foi possível disponibilizar o servidor online. Tente novamente ou contate o responsável pelo servidor.'});}
   finally{busy=false;}
  });
  router.delete('/',async(_req,res)=>{
   if(busy){res.status(409).json({error:'Aguarde a operação atual do servidor online.'});return;}
   busy=true;
-  try{await listener?.close();listener=undefined;connected=false;busy=false;res.json(await status());}
+  try{await listener?.close();++generation;listener=undefined;connected=false;busy=false;res.json(await status());}
   catch{res.status(502).json({error:'Não foi possível encerrar o acesso online. Tente novamente.'});}
   finally{busy=false;}
  });

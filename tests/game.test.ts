@@ -2,9 +2,16 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,makePlayer,damage,skill,step,command,findPath,fire} from '../src/server/game';
 import {BASES,walkable,dist} from '../src/shared/config';
+import {seededRandom} from './random';
 const setup=()=>{const s=createGame([makePlayer('a','A',0),makePlayer('b','B',1)]);for(const item of s.pickups)item.timer=1e9;return s;};
 test('25% game speed scales movement, mana and cooldowns together',()=>{const s=setup(),a=s.players[0];a.x=-18;a.z=0;a.mana=0;a.cd.shield=7;for(const item of s.pickups)item.timer=100;command(s,a,{type:'move',point:{x:-8,z:0}});for(let i=0;i<30;i++)step(s);assert(Math.abs(a.x-(-13))<.001);assert(Math.abs(a.mana-6.25)<.001);assert(Math.abs(a.cd.shield-5.75)<.001);assert(Math.abs(s.time-1.25)<.001);});
 test('shield blocks damage, then armor consumes exactly four hits',()=>{const s=setup(),[a,b]=s.players;b.armor=4;skill(s,b,'shield',b);damage(s,b,100,a.id);assert.equal(b.armor,4);assert.equal(b.hp,100);b.shield=0;for(let i=0;i<4;i++)damage(s,b,20,a.id);assert.equal(b.hp,100);damage(s,b,20,a.id);assert.equal(b.hp,80);});
+
+test('combat events expose only event data, never full player state or mutable paths',()=>{
+ const s=setup(),player=s.players[0];player.path=[{x:-20,z:0}];skill(s,player,'shield',player);
+ const event=s.events.at(-1)!;assert.equal(event.type,'shield');assert.equal(event.x,player.x);assert.equal(event.z,player.z);
+ for(const key of ['hp','mana','armor','cd','path','target','enemy','weapon','avatar','invisible'])assert.equal(Object.hasOwn(event,key),false,key);
+});
 test('mana, cooldown, invalid target and stun enforce actions',()=>{const s=setup(),[a,b]=s.players;a.x=0;b.x=2;a.z=b.z=0;skill(s,a,'stun',b,b.id);assert.equal(a.mana,50);assert.equal(b.stun,3);skill(s,a,'stun',b,b.id);assert.equal(a.mana,50);command(s,b,{type:'move',point:{x:3,z:0}});assert.equal(b.target,null);skill(s,b,'dagger',a);assert.equal(b.mana,100);a.cd.stun=0;skill(s,a,'stun',b,'missing');assert.equal(a.mana,50);});
 test('blink stays within nine units and cannot cross obstacles',()=>{const s=setup(),a=s.players[0];a.x=-13;a.z=-7;skill(s,a,'blink',{x:0,z:-7});assert(a.x<=-12&&walkable(a));assert.equal(a.mana,65);a.cd.blink=0;a.x=0;a.z=0;skill(s,a,'blink',{x:20,z:0});assert(dist(a,{x:0,z:0})<=9.01);});
 test('blink preserves movement toward a pickup',()=>{const s=setup(),p=s.players[0],item=s.pickups[0];Object.assign(p,{x:-10,z:0});Object.assign(item,{x:-6,z:0,timer:0});for(const other of s.pickups)if(other!==item)other.timer=1e9;command(s,p,{type:'move',point:{x:item.x,z:item.z}});skill(s,p,'blink',{x:-8,z:0});assert.deepEqual(p.target,{x:-6,z:0});assert(p.path.length>0);for(let i=0;i<20&&item.timer===0;i++)step(s);assert(item.timer>0);});
@@ -15,4 +22,4 @@ test('pickups cap health and mana, weapon has finite ammo and cooldown',()=>{con
 test('projectile collision damages first enemy, with no friendly fire',()=>{const s=setup(),[a,b]=s.players;Object.assign(a,{x:0,z:0});Object.assign(b,{x:3,z:0});skill(s,a,'dagger',b);for(let i=0;i<15;i++)step(s);assert.equal(b.hp,65);assert.equal(a.hp,100);});
 test('A* avoids obstacles and returns usable paths',()=>{const path=findPath({x:-14,z:-7},{x:-4,z:-7});assert(path.length>1);assert(path.every(p=>walkable(p)));});
 test('invisibility ends with combat and cannot hide flag carrier',()=>{const s=setup(),a=s.players[0];a.invisible=8;skill(s,a,'dagger',{x:0,z:0});assert.equal(a.invisible,0);a.invisible=8;s.flags[1].carrier=a.id;step(s);assert.equal(a.invisible,0);});
-test('bots can finish a capture match without human commands',()=>{const s=createGame([makePlayer('a','A',0,true),makePlayer('b','B',1,true),makePlayer('c','C',2,true),makePlayer('d','D',3,true)]);for(let i=0;i<30*60*15&&s.winner===null;i++)step(s);assert.notEqual(s.winner,null);assert.equal(Math.max(...s.scores),5);});
+test('bots can finish a capture match without human commands',()=>{const s=createGame([makePlayer('a','A',0,true),makePlayer('b','B',1,true),makePlayer('c','C',2,true),makePlayer('d','D',3,true)],'factory',seededRandom(20261130));for(let i=0;i<30*60*15&&s.winner===null;i++)step(s);assert.notEqual(s.winner,null);assert.equal(Math.max(...s.scores),5);});

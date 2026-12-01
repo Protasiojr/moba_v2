@@ -636,7 +636,7 @@ button,
     display: none !important;
   }
 
-  #hud:not(.hidden) .score {
+  body:has(#hud:not(.hidden)) .score {
     top: calc(6px + env(safe-area-inset-top));
     gap: 8px;
     padding: 5px 9px;
@@ -662,6 +662,11 @@ button,
     min-width: 0;
     border: 0;
     padding: 0;
+  }
+
+  #hud:not(.hidden) .ability-label,
+  #hud:not(.hidden) .skill small {
+    display: none;
   }
 
   #hud:not(.hidden) #skills {
@@ -729,7 +734,7 @@ button,
     font-weight: 700;
   }
 
-  #hud:not(.hidden) #toast {
+  body:has(#hud:not(.hidden)) #toast {
     bottom: calc(64px + env(safe-area-inset-bottom));
   }
 }

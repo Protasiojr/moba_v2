@@ -65,15 +65,16 @@ Os mapas têm obstáculos e rotas próprios, usados também por bots, colisões,
 | Botão direito / toque no campo | Mover / perseguir inimigo |
 | Clique esquerdo / toque em inimigo | Selecionar inimigo |
 | Q | Escudo: 3 s, recarga 7 s, mana 20 |
-| W | Blink: até 3 unidades, recarga 5 s, mana 35 |
+| W | Blink: até 9 unidades, recarga 5 s, mana 35 |
 | E | Adaga: dano 35, recarga 7 s, mana 50 |
 | R | Ativa a mira; clique/toque em um inimigo a até 6 unidades para atordoar por 3 s (recarga 7 s, mana 50). R, Esc ou botão direito cancela. |
 | A | Corpo a corpo: dano 20, recarga 1 s |
 | Espaço | Disparar arma equipada |
 | S | Parar |
+| Tab | Abrir ou fechar o placar com kills e mortes de todos os jogadores |
 | Roda do mouse / pinça | Zoom |
 
-No computador, habilidades direcionais usam a posição do mouse; ataque e stun usam o inimigo selecionado ou sob o cursor. Em celulares, toque no campo para mover e em um inimigo para persegui-lo; toque nas habilidades e no disparo do HUD. Toque em Blink e depois no destino para saltar. Use dois dedos para ajustar o zoom; o botão **Parar movimento** interrompe o deslocamento. O áudio inicia após interação e tem volume/mudo.
+No computador, habilidades direcionais usam a posição do mouse; ataque e stun usam o inimigo selecionado ou sob o cursor. Em celulares, toque no campo para mover e em um inimigo para persegui-lo; toque nas habilidades e no disparo do HUD. Na horizontal, mantenha o direcional pressionado para mover e solte para parar; ele fica à esquerda, com as habilidades e o disparo à direita. Toque em Blink e depois no destino para saltar. Use dois dedos para ajustar o zoom. O áudio inicia após interação e tem volume/mudo.
 
 Leve a bandeira inimiga à sua base com sua bandeira presente. Cinco capturas vencem; kills não pontuam. Morrer derruba a bandeira, renasce após 5 s e perde equipamento. Bandeira caída retorna por toque aliado ou após 15 s.
 
@@ -84,7 +85,7 @@ Botas dobram velocidade por 10 s; mana restaura 50; vida restaura 100; invisibil
 - `src/client`: arena Three.js, controles, HUD, áudio e rede.
 - `src/server`: salas Socket.IO, simulação a 30 Hz e bots com A*.
 - `src/shared`: tipos e configuração; snapshots a 15 Hz, interpolados pelo cliente.
-- `public/assets`: destino para futuros recursos locais; nesta versão geometria e sons são procedurais.
+- `public/assets`: modelos, texturas, miniaturas e licenças dos avatares, mapas e armas. O áudio é procedural.
 - `tests`: regras de combate/captura, navegação, partida autônoma e integração com quatro clientes.
 
 ```powershell
@@ -94,7 +95,7 @@ npm run build
 
 Salas vivem na memória. Desconexão durante partida substitui jogador por bot; não há recuperação de sessão. O anfitrião é transferido ao próximo humano; salas sem humanos são removidas. Revanche retorna ao lobby. O jogo aceita mouse e teclado ou controles por toque em celulares; não há contas, ranking ou persistência.
 
-A bazuca dispara um proj?til teleguiado contra o inimigo vivo e vis?vel mais pr?ximo em at? 14 unidades. O proj?til acompanha o alvo em movimento; se perder o alvo, procura outro dentro do alcance restante. Sem alvo, segue a mira. Obst?culos continuam bloqueando o tiro, que causa explos?o sem fogo amigo.
+A bazuca dispara um projétil teleguiado contra o inimigo vivo e visível mais próximo em até 14 unidades. O projétil acompanha o alvo em movimento; se perder o alvo, procura outro dentro do alcance restante. Sem alvo, segue a mira. Obstáculos continuam bloqueando o tiro, que causa explosão sem fogo amigo.
 
 Blink: pressione W ou clique na habilidade para mostrar o circulo de alcance (raio 9). Clique esquerdo confirma o destino; Esc, botao direito ou W novamente cancela. Obstaculos continuam limitando o salto.
 

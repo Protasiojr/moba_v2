@@ -53,6 +53,12 @@ export class Arena {
  label(text:string,color='#cbd8d2',width=2.4){const canvas=document.createElement('canvas');canvas.width=384;canvas.height=64;const ctx=canvas.getContext('2d')!;ctx.fillStyle='#0d1c26cc';ctx.fillRect(0,0,384,64);ctx.fillStyle=color;ctx.font='500 28px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,192,32);const texture=new THREE.CanvasTexture(canvas);const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:false,transparent:true}));sprite.scale.set(width,width/6,1);return sprite;}
  box(x:number,y:number,z:number,w:number,h:number,d:number,color:string){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),this.mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;this.scene.add(m);return m;}
  resize(){this.camera.aspect=this.host.clientWidth/this.host.clientHeight;this.camera.updateProjectionMatrix();this.renderer.setSize(this.host.clientWidth,this.host.clientHeight);}
+ resetMatch(){
+  this.state=undefined;this.lastEvent=0;this.setBlinkAim(false);this.setStunAim(false);this.blinkPointer=undefined;
+  for(const object of [...this.actors.values(),...this.objects.values(),...this.effects.map(effect=>effect.mesh)]){this.scene.remove(object);releaseVisual(object);}
+  for(const effect of this.smokeEffects)for(const puff of effect.puffs){this.scene.remove(puff.sprite);puff.material.dispose();}
+  this.actors.clear();this.objects.clear();this.effects=[];this.smokeEffects=[];this.marker.visible=false;this.focus.set(0,0,0);
+ }
  async init(){await this.renderer.init();this.ready=true;return (this.renderer.backend as unknown as {isWebGPUBackend?:boolean}).isWebGPUBackend?'WebGPU':'WebGL2';}
  ground(clientX:number,clientY:number):Vec {const r=this.renderer.domElement.getBoundingClientRect();this.mouse.set((clientX-r.left)/r.width*2-1,-(clientY-r.top)/r.height*2+1);this.ray.setFromCamera(this.mouse,this.camera);const v=new THREE.Vector3();this.ray.ray.intersectPlane(this.plane,v);return{x:v.x,z:v.z};}
  mark(p:Vec){this.marker.position.set(p.x,.08,p.z);this.marker.visible=true;(this.marker.material as THREE.MeshBasicMaterial).opacity=1;}

@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {MAPS,MAP_OBSTACLES,BASES,walkable,dist} from '../src/shared/config';
 import {createGame,makePlayer,findPath,step,command} from '../src/server/game';
+import {seededRandom} from './random';
 
 for(const map of MAPS){
  test(`${map}: repeated moves near obstacle edges do not strand the player`,()=>{
@@ -32,7 +33,7 @@ for(const map of MAPS){
   for(const o of MAP_OBSTACLES[map]){assert(!walkable(o,.5,map));const p=s.players[0];command(s,p,{type:'move',point:o});assert.equal(p.target,null);}
  });
  test(`${map}: bots can complete a match`,()=>{
-  const s=createGame([0,1,2,3].map(slot=>makePlayer(String(slot),'Bot',slot,true)),map);
+  const s=createGame([0,1,2,3].map(slot=>makePlayer(String(slot),'Bot',slot,true)),map,seededRandom(89));
   for(let i=0;i<30*60*15&&s.winner===null;i++)step(s);
   assert.notEqual(s.winner,null);assert.equal(Math.max(...s.scores),5);
  });

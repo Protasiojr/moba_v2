@@ -1,4 +1,5 @@
 import './online.css';
+import {copyText} from './clipboard';
 
 interface OnlineStatus {url:string|null;busy:boolean;connected:boolean;configured:boolean;}
 export function initOnlinePanel(){
@@ -28,7 +29,7 @@ export function initOnlinePanel(){
  }
  async function change(method:string){if(pending||!authorized)return;pending=true;start.disabled=stop.disabled=true;find('onlineError').textContent='';find('onlineStatus').textContent=method==='POST'?'Preparando acesso online automaticamente…':'Encerrando acesso online…';try{render(await request(method));}catch(error){find('onlineError').textContent=error instanceof Error?error.message:'Falha no servidor online.';}finally{pending=false;if(current)render(current);else start.disabled=stop.disabled=!authorized;}}
  start.onclick=()=>void change('POST');stop.onclick=()=>void change('DELETE');
- find('copyOnline').onclick=async()=>{if(!current?.url)return;try{await navigator.clipboard.writeText(current.url);find('copyOnline').textContent='Link copiado';}catch{find('onlineError').textContent='Selecione e copie o endereço exibido acima.';}};
+ find('copyOnline').onclick=async()=>{if(!current?.url)return;if(await copyText(current.url))find('copyOnline').textContent='Link copiado';else find('onlineError').textContent='Selecione e copie o endereço exibido acima.';};
  async function refresh(){if(pending||document.hidden)return;try{render(await request());find('onlineError').textContent='';}catch(error){find('onlineError').textContent=error instanceof Error?error.message:'Servidor indisponível.';}}
  setInterval(()=>{if(!panel.classList.contains('hidden'))void refresh();},10000);
 }

@@ -39,3 +39,18 @@ test('ngrok management rejects public traffic and handles tunnel lifecycle witho
   assert.equal((await (await fetch(url,{method:'DELETE'})).json()).url,null);assert.equal(stops,1);
  }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));}
 });
+
+test('failed tunnel creation can be retried and retired callbacks cannot alter a new tunnel',async()=>{
+ let calls=0;const callbacks:Array<(status:string)=>void>=[];
+ const forward=(async(config:{onStatusChange:(status:string)=>void})=>{callbacks.push(config.onStatusChange);const invalid=++calls===1;return {url:()=>invalid?null:'https://retry.ngrok-free.app',close:async()=>{if(invalid)throw new Error('Already closed');}};}) as unknown as typeof ngrok.forward;
+ const app=express();app.use('/api/online',createOnlineRouter(7755,forward,{configured:async()=>true,token:async()=>'private'}));
+ const server=createServer(app);await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));const url=`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/online`;
+ try{
+  assert.equal((await fetch(url,{method:'POST'})).status,502);
+  let status=await(await fetch(url)).json();assert.equal(status.url,null);assert.equal(status.connected,false);assert.equal(status.busy,false);
+  assert.equal((await fetch(url,{method:'POST'})).status,200);
+  callbacks[0]('closed');status=await(await fetch(url)).json();assert.equal(status.connected,true);
+  await fetch(url,{method:'DELETE'});await fetch(url,{method:'POST'});
+  callbacks[1]('closed');status=await(await fetch(url)).json();assert.equal(status.connected,true);
+ }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));}
+});
