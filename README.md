@@ -32,11 +32,13 @@ New-NetFirewallRule -DisplayName 'RIFT Capture Arena TCP 7755 LAN' -Direction In
 
 ## Acesso online com ngrok
 
-O SDK oficial `@ngrok/ngrok` acompanha a aplicação. Com o game rodando, abra **http://localhost:7755** no computador servidor. No menu, use **Criar servidor online**, informe o authtoken da sua conta ngrok e compartilhe o link HTTPS gerado com o código da sala. O campo do token é apagado após o envio e a aplicação não o salva em disco nem o envia aos jogadores.
+No menu inicial, clique em **Criar servidor online**, acima do campo do nome do jogador. O jogo prepara o acesso automaticamente e exibe o link para compartilhar com o código da sala. Não há campo de token nem exigência de conta para os jogadores. O gerenciamento é feito no computador servidor por **http://localhost:7755** ou pelo IP local desse computador.
 
-Obtenha o token em https://dashboard.ngrok.com/get-started/your-authtoken. Opcionalmente, copie `.env.example` para `.env`, preencha `NGROK_AUTHTOKEN` e reinicie o game para dispensar o preenchimento no menu. `NGROK_DOMAIN` permite usar um domínio reservado na conta.
+O administrador precisa vincular a conta ngrok uma única vez: copie `.env.example` para `.env` e preencha `NGROK_API_KEY` com uma chave da conta que permita criar credenciais. Reinicie o game. Ao criar o primeiro servidor online, a aplicação usa `POST https://api.ngrok.com/credentials` para gerar o authtoken e o salva em `.runtime/ngrok-auth.json`, fora do Git e da pasta pública. As criações seguintes e os reinícios reutilizam esse token. Nenhuma chave é enviada ao navegador.
 
-**Encerrar acesso online** fecha o túnel e desconecta os visitantes externos; a rede local continua disponível. O computador e o game precisam permanecer ligados. O gerenciamento só aceita acesso direto por localhost, sem cabeçalhos de proxy. Visitantes do endereço público não recebem acesso a esses controles. O ngrok disponibiliza o endereço público; os jogadores entram usando o link e o código da sala, sem busca automática de partidas. Os limites de tráfego e conexões dependem da conta ngrok.
+Também é possível usar `NGROK_AUTHTOKEN` no `.env` ou aproveitar um authtoken já instalado no `ngrok.yml` do computador (formatos v2 e v3). A prioridade é: authtoken do ambiente, token salvo, configuração local; na falta de authtoken, uma API key do ambiente ou do `ngrok.yml` permite gerá-lo. `NGROK_DOMAIN` permite usar um domínio reservado e restringe a credencial gerada a ele. Sem credencial da conta, o jogo informa que o responsável precisa ativar o acesso; o ngrok não permite gerar um token válido anonimamente.
+
+**Encerrar acesso online** fecha o túnel e desconecta os visitantes externos; a rede local continua disponível. O computador e o game precisam permanecer ligados. O gerenciamento só aceita acesso direto do próprio computador servidor, sem cabeçalhos de proxy. O botão também aparece em outros dispositivos e orienta a configuração pelo computador servidor. Visitantes do endereço público não recebem acesso a esses controles. O ngrok disponibiliza o endereço público; os jogadores entram usando o link e o código da sala, sem busca automática de partidas. Os limites de tráfego e conexões dependem da conta ngrok.
 
 Em desenvolvimento, o túnel aponta para o Vite na porta 7755, incluindo o proxy Socket.IO; em produção, aponta para o servidor do jogo.
 
