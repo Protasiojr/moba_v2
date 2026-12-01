@@ -49,6 +49,7 @@ export function releaseVisual(root:THREE.Object3D){
  const animation=root.userData.avatarAnimation;if(animation){animation.mixer.stopAllAction();animation.mixer.uncacheRoot(animation.mixer.getRoot());}
  root.traverse(o=>{
   o.userData.released=true;if(o.userData.sharedAsset)return;
+  if((o as THREE.SkinnedMesh).isSkinnedMesh)(o as THREE.SkinnedMesh).skeleton.dispose();
   const m=o as THREE.Mesh;if(m.isMesh|| (o as THREE.Sprite).isSprite){if(m.isMesh&&!o.userData.sharedGeometry)m.geometry?.dispose();const materials=Array.isArray(m.material)?m.material:[m.material];for(const material of materials){if(!o.userData.sharedGeometry)(material as THREE.MeshStandardMaterial).map?.dispose();material.dispose();}}
  });
 }

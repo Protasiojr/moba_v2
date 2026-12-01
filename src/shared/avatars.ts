@@ -4,7 +4,8 @@ export const AVATARS={
  'animal-beaver':'Castor','animal-bee':'Abelha','animal-caterpillar':'Lagarta','animal-chick':'Pintinho',
  'animal-cow':'Vaca','animal-crab':'Caranguejo','animal-deer':'Cervo','animal-elephant':'Elefante',
  'animal-fish':'Peixe','animal-giraffe':'Girafa','animal-hog':'Javali','animal-koala':'Coala',
- 'animal-monkey':'Macaco','animal-parrot':'Papagaio','animal-pig':'Porco','animal-polar':'Urso polar'
+ 'animal-monkey':'Macaco','animal-parrot':'Papagaio','animal-pig':'Porco','animal-polar':'Urso polar',
+ 'robot-v1':'Robô V1','robot-blue-v2':'Robô Azul V2','robot-black':'Robô Preto'
 } as const;
 export type AvatarId=keyof typeof AVATARS;
 export const DEFAULT_AVATAR:AvatarId='animal-dog';
