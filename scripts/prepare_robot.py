@@ -1,5 +1,6 @@
 """Prepare the supplied robot for the game using Blender in background mode."""
 import bpy
+import bmesh
 import math
 import argparse
 import sys
@@ -11,11 +12,14 @@ ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--source', default='ROBO_V1.glb')
 parser.add_argument('--avatar-id', default='robot-v1')
+parser.add_argument('--trim-side-artifacts', type=float, help='Remove isolated side artifacts beyond this source-space X distance')
 args = parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 if Path(args.source).name != args.source or not args.source.lower().endswith('.glb'):
     parser.error('--source must name a GLB in assets/')
 if not args.avatar_id or any(c not in 'abcdefghijklmnopqrstuvwxyz0123456789-' for c in args.avatar_id):
     parser.error('--avatar-id must contain only lowercase letters, digits and hyphens')
+if args.trim_side_artifacts is not None and args.trim_side_artifacts <= 0:
+    parser.error('--trim-side-artifacts must be positive')
 OUTPUT = ROOT / '.runtime' / args.avatar_id
 OUTPUT.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -67,6 +71,15 @@ bpy.ops.wm.save_as_mainfile(filepath=str(OUTPUT / 'robot-source.blend'))
 bpy.context.view_layer.objects.active = mesh
 mesh.select_set(True)
 bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+if args.trim_side_artifacts is not None:
+    geometry = bmesh.new()
+    geometry.from_mesh(mesh.data)
+    artifacts = [vertex for vertex in geometry.verts if abs(vertex.co.x) > args.trim_side_artifacts]
+    print('SIDE_ARTIFACT_VERTICES_REMOVED', len(artifacts), flush=True)
+    bmesh.ops.delete(geometry, geom=artifacts, context='VERTS')
+    geometry.to_mesh(mesh.data)
+    geometry.free()
+    mesh.data.update()
 decimate = mesh.modifiers.new('GameGeometry', 'DECIMATE')
 decimate.ratio = min(1, 32000 / max(1, len(mesh.data.polygons)))
 bpy.ops.object.modifier_apply(modifier=decimate.name)
